@@ -21,21 +21,22 @@
   --danger-soft: #ffedf0;
   --info: #2c6bd6;
   --info-soft: #eaf1ff;
-  --calendar-meeting: #5268d9;
-  --calendar-project: #168b72;
-  --calendar-deadline: #c54d5b;
-  --calendar-admin: #8b5fc5;
-  --calendar-infrastructure: #d17922;
-  --calendar-leave: #2392b8;
-  --calendar-automation: #6d73ce;
-  --calendar-etc: #738196;
   --shadow-sm: 0 2px 12px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.16);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --content-max: 1500px;
-  --header-height: 68px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 76px;
+  --sidebar-item-height: 50px;
+  --sidebar-inline-padding: 14px;
+  --header-height: 66px;
+  --page-padding-x: clamp(28px, 3vw, 40px);
+  --page-padding-y: 32px;
+  --section-gap: 24px;
+  --card-gap: 18px;
+  --card-padding: 24px;
+  --content-max: 1520px;
   font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", Inter, system-ui, sans-serif;
 }
 
@@ -62,14 +63,6 @@
   --danger-soft: #411d26;
   --info: #72a7ff;
   --info-soft: #172c51;
-  --calendar-meeting: #8b9aff;
-  --calendar-project: #55cea0;
-  --calendar-deadline: #ff8792;
-  --calendar-admin: #c79aff;
-  --calendar-infrastructure: #f1b64f;
-  --calendar-leave: #64c7e8;
-  --calendar-automation: #a9afff;
-  --calendar-etc: #a9b6c8;
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.2);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.36);
 }

@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   ChevronRight,
   Inbox,
@@ -9,7 +10,8 @@ import {
   X
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { DemoState, Severity } from '../types';
+import { Link } from 'react-router-dom';
+import type { Severity, ViewState } from '../types';
 
 export function PageHeader({
   eyebrow,
@@ -30,6 +32,41 @@ export function PageHeader({
         <p>{description}</p>
       </div>
       {action && <div className="page-heading__action">{action}</div>}
+    </header>
+  );
+}
+
+export function DetailPageHeader({
+  backTo,
+  backLabel,
+  eyebrow,
+  title,
+  description,
+  status,
+  meta,
+  action
+}: {
+  backTo: string;
+  backLabel: string;
+  eyebrow: string;
+  title: string;
+  description?: string;
+  status?: ReactNode;
+  meta?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="detail-page-header">
+      <Link className="detail-back-link" to={backTo}><ArrowLeft/> {backLabel}</Link>
+      <div className="detail-page-header__row">
+        <div>
+          <p className="eyebrow">{eyebrow}</p>
+          <div className="detail-page-header__title"> <h1>{title}</h1>{status}</div>
+          {description && <p>{description}</p>}
+          {meta && <div className="detail-page-header__meta">{meta}</div>}
+        </div>
+        {action && <div className="detail-page-header__action">{action}</div>}
+      </div>
     </header>
   );
 }
@@ -145,33 +182,12 @@ export function Tabs({
   );
 }
 
-export function DemoStateControl({
-  value,
-  onChange
-}: {
-  value: DemoState;
-  onChange: (value: DemoState) => void;
-}) {
-  return (
-    <label className="demo-state-control">
-      <span>화면 상태</span>
-      <select value={value} onChange={(event) => onChange(event.target.value as DemoState)}>
-        <option value="normal">정상 데이터</option>
-        <option value="loading">로딩</option>
-        <option value="empty">데이터 없음</option>
-        <option value="error">오류</option>
-        <option value="forbidden">권한 없음</option>
-      </select>
-    </label>
-  );
-}
-
 export function PageState({
   state,
   emptyTitle = '표시할 데이터가 없습니다.',
   children
 }: {
-  state: DemoState;
+  state: ViewState;
   emptyTitle?: string;
   children: ReactNode;
 }) {
@@ -179,7 +195,7 @@ export function PageState({
   const stateMap = {
     loading: { icon: <LoaderCircle className="spin" />, title: '데이터를 불러오는 중입니다.', body: '잠시만 기다려 주세요.' },
     empty: { icon: <Inbox />, title: emptyTitle, body: '필터를 변경하거나 새로운 항목을 추가해 보세요.' },
-    error: { icon: <AlertCircle />, title: '정보를 불러오지 못했습니다.', body: '이 화면은 오류 상태 예시입니다. 다시 시도해 주세요.' },
+    error: { icon: <AlertCircle />, title: '정보를 불러오지 못했습니다.', body: '연결 상태를 확인한 뒤 다시 시도해 주세요.' },
     forbidden: { icon: <LockKeyhole />, title: '접근 권한이 없습니다.', body: '필요한 경우 시스템 관리자에게 권한을 요청하세요.' }
   };
   const content = stateMap[state];
