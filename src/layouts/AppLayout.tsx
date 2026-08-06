@@ -11,7 +11,7 @@ import type { NotificationItem } from '../types';
 
 const navItems = [
   { label: '대시보드', path: '/dashboard', icon: LayoutDashboard },
-  { label: '인프라', path: '/infrastructure', icon: Network },
+  { label: '인프라 관리', path: '/infrastructure', icon: Network },
   { label: '사내 위키', path: '/wiki', icon: BookOpenText },
   { label: 'AI 워크스페이스', path: '/workspace', icon: Bot },
   { label: '개발 지원', path: '/developer-support', icon: Code2 }
