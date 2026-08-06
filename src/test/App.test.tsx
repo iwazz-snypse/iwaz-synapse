@@ -33,10 +33,22 @@ describe('IWaz Synapse', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['서버 현황', '서버 로그', '점검 일정']);
     expect(screen.getByRole('button', { name: '서버 개요' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('link', { name: /120/ }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('combobox', { name: '가동 상태 필터' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: '가동 상태 필터' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: '사용 상태 필터' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: '서버 정렬' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('서버 상태 기준')).not.toBeInTheDocument();
+    expect(screen.queryByText('가동 상태')).not.toBeInTheDocument();
+    expect(screen.queryByText('사용 상태')).not.toBeInTheDocument();
+    expect(screen.getAllByText('현재 자원 사용률').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/자원 (여유|보통|주의|과부하)/)).not.toBeInTheDocument();
+    expect(screen.queryByText('담당 / 위치')).not.toBeInTheDocument();
+    expect(screen.queryByText(/사용 가능 여부/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '자원 현황' }));
     expect(screen.getByRole('combobox', { name: '자원 상태 필터' })).toBeInTheDocument();
+    expect(screen.getByText('검색 결과 20대')).toBeInTheDocument();
+    const resourceCard = screen.getByRole('link', { name: /217/ });
+    expect(resourceCard).toHaveTextContent('데이터 처리 최적화 · 담당자 A');
+    expect(resourceCard).not.toHaveTextContent('담당자 B');
     expect(screen.queryByText(/서버별 프로젝트|프로그램 실행 현황|인증서/)).not.toBeInTheDocument();
   });
 

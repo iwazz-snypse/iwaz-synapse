@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { serverAssets } from '../data/infrastructure';
 import { createInfrastructureSnapshot, getResourceStatus } from '../services/infrastructureSimulator';
+import { getAssetStatus, getPeakResourceUsage } from '../services/infrastructureStatus';
 
 describe('infrastructure simulator', () => {
   it('keeps a deterministic snapshot for the same tick', () => {
@@ -33,5 +34,22 @@ describe('infrastructure simulator', () => {
   it('uses the highest resource risk for status', () => {
     expect(getResourceStatus({ assetStatus: 'IN_USE', cpuUsage: 42, memoryUsage: 78, gpuUsage: 35, diskUsage: 60 })).toBe('WARNING');
     expect(getResourceStatus({ assetStatus: 'IN_USE', cpuUsage: 92, memoryUsage: 45, gpuUsage: null, diskUsage: 61 })).toBe('OVERLOADED');
+  });
+
+  it('derives the asset health state from the shared server fields', () => {
+    const snapshot = createInfrastructureSnapshot(serverAssets, 2);
+    const broken = snapshot.find((server) => server.id === 'asset-120')!;
+    const normal = snapshot.find((server) => server.id === 'asset-66')!;
+    expect(getAssetStatus(broken)).toBe('BROKEN');
+    expect(getAssetStatus(normal)).toBe('NORMAL');
+    expect(getAssetStatus({ assetStatus: 'MAINTENANCE' })).toBe('MAINTENANCE');
+  });
+
+  it('uses the highest measured resource and excludes missing GPU values', () => {
+    const snapshot = createInfrastructureSnapshot(serverAssets, 2);
+    const noGpu = snapshot.find((server) => server.id === 'asset-112')!;
+    const broken = snapshot.find((server) => server.id === 'asset-120')!;
+    expect(getPeakResourceUsage(noGpu)).toBe(Math.max(noGpu.cpuUsage!, noGpu.memoryUsage!, noGpu.diskUsage!));
+    expect(getPeakResourceUsage(broken)).toBeNull();
   });
 });
