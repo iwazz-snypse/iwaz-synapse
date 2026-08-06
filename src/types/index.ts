@@ -109,6 +109,14 @@ export interface MaintenanceEvent {
   alerts: MaintenanceAlert[];
 }
 
+export interface WikiRevision {
+  version: string;
+  revisedAt: string;
+  effectiveAt: string;
+  summary: string;
+  author: string;
+}
+
 export interface WikiDocument {
   id: number;
   title: string;
@@ -126,6 +134,7 @@ export interface WikiDocument {
   relatedDocumentIds: number[];
   attachmentNames: string[];
   body: string;
+  revisionHistory: WikiRevision[];
 }
 
 export interface DeveloperPost {

@@ -9,8 +9,8 @@
   --bg-elevated: #ffffff;
   --bg-muted: #edf2f8;
   --text-primary: #111827;
-  --text-secondary: #64748b;
-  --text-muted: #8795a8;
+  --text-secondary: #526176;
+  --text-muted: #718096;
   --border-color: #dbe3ed;
   --border-strong: #c5d0dd;
   --success: #15805f;
@@ -26,17 +26,13 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --sidebar-width: 260px;
-  --sidebar-collapsed-width: 76px;
-  --sidebar-item-height: 50px;
-  --sidebar-inline-padding: 14px;
-  --header-height: 66px;
-  --page-padding-x: clamp(28px, 3vw, 40px);
-  --page-padding-y: 32px;
-  --section-gap: 24px;
-  --card-gap: 18px;
+  --header-height: 68px;
+  --page-padding-x: 28px;
+  --page-padding-y: 38px;
+  --section-gap: 26px;
+  --card-gap: 16px;
   --card-padding: 24px;
-  --content-max: 1520px;
+  --content-max: 1500px;
   font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", Inter, system-ui, sans-serif;
 }
 
@@ -52,7 +48,7 @@
   --bg-muted: #1a2638;
   --text-primary: #f5f7fb;
   --text-secondary: #a9b6c8;
-  --text-muted: #7f8ca0;
+  --text-muted: #93a1b4;
   --border-color: #29364a;
   --border-strong: #3b4b63;
   --success: #55cea0;

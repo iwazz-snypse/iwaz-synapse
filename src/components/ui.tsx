@@ -55,12 +55,13 @@ export function DetailPageHeader({
   meta?: ReactNode;
   action?: ReactNode;
 }) {
+  const visibleEyebrow = eyebrow.startsWith('워크스페이스') ? eyebrow.replace('워크스페이스', 'AI 워크스페이스') : eyebrow;
   return (
     <header className="detail-page-header">
       <Link className="detail-back-link" to={backTo}><ArrowLeft/> {backLabel}</Link>
       <div className="detail-page-header__row">
         <div>
-          <p className="eyebrow">{eyebrow}</p>
+          <p className="eyebrow">{visibleEyebrow}</p>
           <div className="detail-page-header__title"> <h1>{title}</h1>{status}</div>
           {description && <p>{description}</p>}
           {meta && <div className="detail-page-header__meta">{meta}</div>}

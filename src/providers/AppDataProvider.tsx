@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { initialAutomationCandidates, initialAutomationRequests } from '../data/automation/records';
+import { currentUser, recentWikiQuestions } from '../data/currentUser';
 import { projectAssignments, runningPrograms, serverAssets } from '../data/infrastructure';
 import { maintenanceEvents, serverLogs } from '../data/infrastructureOperations';
 import { workActivities, workIssues } from '../data/workActivity/activities';
@@ -27,11 +28,14 @@ export interface RequestDraft {
 
 interface AppDataContextValue {
   servers: RuntimeServerAsset[];
-  serverHistory: Record<string, Array<{ at: string; cpu: number | null; memory: number | null; gpu: number | null }>>;
+  serverHistory: Record<string, Array<{ at: string; cpu: number | null; memory: number | null; gpu: number | null; gpuMemory: number | null; disk: number | null }>>;
   projects: typeof projectAssignments;
   programs: typeof runningPrograms;
   serverLogs: typeof serverLogs;
   maintenanceEvents: typeof maintenanceEvents;
+  currentUser: typeof currentUser;
+  assignedServers: RuntimeServerAsset[];
+  recentWikiQuestions: typeof recentWikiQuestions;
   activities: typeof workActivities;
   issues: typeof workIssues;
   candidates: AutomationCandidateRecord[];
@@ -55,6 +59,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   });
   const [requestDraft, setRequestDraft] = useState<RequestDraft | null>(null);
   const servers = useMemo(() => createInfrastructureSnapshot(serverAssets, tick), [tick]);
+  const assignedServers = useMemo(() => servers.filter((server) => currentUser.assignedServerIds.includes(server.id as typeof currentUser.assignedServerIds[number])), [servers]);
   const programs = useMemo(() => runningPrograms.map((program) => program.id === 'PG-004' ? { ...program, status: tick % 3 === 0 ? 'CHECK_REQUIRED' as const : 'RUNNING' as const } : program), [tick]);
   const [serverHistory, setServerHistory] = useState<AppDataContextValue['serverHistory']>({});
 
@@ -69,7 +74,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setServerHistory((current) => {
       const next = { ...current };
       servers.forEach((server) => {
-        next[server.id] = [...(next[server.id] || []), { at: server.updatedAt, cpu: server.cpuUsage, memory: server.memoryUsage, gpu: server.gpuUsage }].slice(-12);
+        next[server.id] = [...(next[server.id] || []), {
+          at: server.updatedAt,
+          cpu: server.cpuUsage,
+          memory: server.memoryUsage,
+          gpu: server.gpuUsage,
+          gpuMemory: server.gpuMemoryUsage,
+          disk: server.diskUsage
+        }].slice(-12);
       });
       return next;
     });
@@ -137,16 +149,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         manualEstimatedMinutes: request.estimatedSavingMinutes + Math.max(1, Math.round(request.estimatedSavingMinutes * 0.1)),
         savedMinutes: request.estimatedSavingMinutes,
         outputs: [`${request.name.replaceAll(' ', '_')}_결과.xlsx`]
-      }] : request.executions
+      }] : status === '적용 완료' ? request.executions : []
     } : request) }));
   };
 
   const value = useMemo<AppDataContextValue>(() => ({
     servers, serverHistory, projects: projectAssignments, programs, serverLogs, maintenanceEvents,
+    currentUser, assignedServers, recentWikiQuestions,
     activities: workActivities, issues: workIssues,
     candidates: workspace.candidates, requests: workspace.requests, requestDraft,
     prepareRequest, clearRequestDraft: () => setRequestDraft(null), createRequest, excludeCandidate, updateRequestStatus
-  }), [servers, serverHistory, programs, workspace, requestDraft]);
+  }), [servers, assignedServers, serverHistory, programs, workspace, requestDraft]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

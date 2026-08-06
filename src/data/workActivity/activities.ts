@@ -1,7 +1,7 @@
 import type { WorkActivity, WorkIssue } from '../../types/workspace';
 
 export const workActivities: WorkActivity[] = [
-  { id: 'WA-0805-01', occurredAt: '2026-08-05T09:00:00+09:00', user: '사용자', program: 'VS Code', project: '사내 포털 개편', type: '코드 수정', title: '좌측 메뉴 반응형 보완', description: '모바일 탐색 구조와 활성 메뉴 표시를 정리했습니다.', durationMinutes: 75, status: '완료', repeatCount: 1 },
+  { id: 'WA-0805-01', occurredAt: '2026-08-05T09:00:00+09:00', user: '사용자', program: 'VS Code', project: '사내 포털 개편', type: '코드 수정', title: '상단 메뉴 반응형 보완', description: '모바일 탐색 구조와 활성 메뉴 표시를 정리했습니다.', durationMinutes: 75, status: '완료', repeatCount: 1 },
   { id: 'WA-0805-02', occurredAt: '2026-08-05T10:20:00+09:00', user: '사용자', program: 'Windows Terminal', project: '사내 포털 개편', type: '빌드', title: '프론트엔드 빌드 확인', description: '타입 검사와 배포 빌드를 수행했습니다.', durationMinutes: 35, status: '완료', repeatCount: 4, automationCandidateId: 'AC-001' },
   { id: 'WA-0805-03', occurredAt: '2026-08-05T11:05:00+09:00', user: '사용자', program: 'VS Code', project: '서버 자원 현황', type: '코드 작성', title: '자원 상태 모델 구현', description: 'CPU, RAM, GPU, 디스크 기준의 상태 판정 로직을 작성했습니다.', durationMinutes: 95, status: '완료', repeatCount: 1 },
   { id: 'WA-0805-04', occurredAt: '2026-08-05T13:20:00+09:00', user: '사용자', program: 'PowerShell', project: '사내 포털 개편', type: '오류 분석', title: '배포 환경변수 점검', description: 'Production 환경의 API 주소 적용 범위를 확인했습니다.', durationMinutes: 50, status: '진행 중', issueId: 'ISSUE-DEPLOY-01', repeatCount: 2 },
@@ -22,7 +22,8 @@ export const workActivities: WorkActivity[] = [
   { id: 'WA-0801-01', occurredAt: '2026-08-01T09:15:00+09:00', user: '사용자', program: 'IntelliJ IDEA', project: '업무지원 API', type: '오류 분석', title: '요청 중복 오류 확인', description: '중복 요청 발생 조건을 재현했습니다.', durationMinutes: 60, status: '완료', issueId: 'ISSUE-ASYNC-01', repeatCount: 4 },
   { id: 'WA-0801-02', occurredAt: '2026-08-01T11:00:00+09:00', user: '사용자', program: 'VS Code', project: '사내 포털 개편', type: '코드 수정', title: '요청 중 상태 처리', description: '중복 실행을 막는 상태 처리를 반영했습니다.', durationMinutes: 85, status: '완료', issueId: 'ISSUE-ASYNC-01', repeatCount: 1 },
   { id: 'WA-0731-01', occurredAt: '2026-07-31T09:20:00+09:00', user: '사용자', program: 'VS Code', project: '사내 포털 개편', type: '코드 작성', title: '공통 카드 정리', description: '업무 화면의 공통 카드 구성을 정리했습니다.', durationMinutes: 120, status: '완료', repeatCount: 1 },
-  { id: 'WA-0731-02', occurredAt: '2026-07-31T13:10:00+09:00', user: '사용자', program: 'Windows Terminal', project: '사내 포털 개편', type: '테스트', title: '공통 컴포넌트 검사', description: '검색과 탭 동작을 확인했습니다.', durationMinutes: 55, status: '완료', repeatCount: 5, automationCandidateId: 'AC-003' }
+  { id: 'WA-0731-02', occurredAt: '2026-07-31T13:10:00+09:00', user: '사용자', program: 'Windows Terminal', project: '사내 포털 개편', type: '테스트', title: '공통 컴포넌트 검사', description: '검색과 탭 동작을 확인했습니다.', durationMinutes: 55, status: '완료', repeatCount: 5, automationCandidateId: 'AC-003' },
+  { id: 'WA-0730-01', occurredAt: '2026-07-30T15:10:00+09:00', user: '사용자', program: 'Excel', project: '업무 분석', type: '문서 작성', title: '주간 업무 결과 취합', description: '프로젝트별 작업 결과를 주간 업무 양식에 정리했습니다.', durationMinutes: 120, status: '완료', repeatCount: 1, automationCandidateId: 'AC-005' }
 ];
 
 export const workIssues: WorkIssue[] = [

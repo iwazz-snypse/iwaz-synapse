@@ -34,3 +34,30 @@ export const getResolvedPosts = (posts: DeveloperPost[]) => posts.filter((post) 
 export const getFrequentPosts = (posts: DeveloperPost[], minimumOccurrences = 4) => posts.filter((post) => post.occurrenceCount >= minimumOccurrences);
 export const getMyPosts = (posts: DeveloperPost[], authorId = currentDeveloperUserId) => posts.filter((post) => post.authorId === authorId);
 export const getPostsByCategory = (posts: DeveloperPost[], category: DevelopmentSupportCategoryCode | 'ALL') => category === 'ALL' ? posts : posts.filter((post) => post.category === category);
+
+export interface DevelopmentSupportFilters {
+  category?: DevelopmentSupportCategoryCode | 'ALL';
+  status?: DeveloperPost['status'] | 'ALL';
+  severity?: DeveloperPost['severity'] | 'ALL';
+  query?: string;
+}
+
+export function filterDevelopmentSupportPosts(posts: DeveloperPost[], filters: DevelopmentSupportFilters) {
+  const query = filters.query?.trim().toLowerCase() || '';
+  return getPostsByCategory(posts, filters.category || 'ALL').filter((post) =>
+    (!filters.status || filters.status === 'ALL' || post.status === filters.status) &&
+    (!filters.severity || filters.severity === 'ALL' || post.severity === filters.severity) &&
+    (!query || `${post.title} ${post.message} ${post.stack.join(' ')} ${post.tags.join(' ')}`.toLowerCase().includes(query))
+  );
+}
+
+export function getDevelopmentSupportStats(posts: DeveloperPost[]) {
+  return {
+    total: posts.length,
+    resolving: posts.filter((post) => post.status === '해결 중').length,
+    resolved: getResolvedPosts(posts).length,
+    frequent: getFrequentPosts(posts).length,
+    mine: getMyPosts(posts).length,
+    byCategory: Object.fromEntries(Object.keys(categoryLabelMap).map((category) => [category, posts.filter((post) => post.category === category).length])) as Record<DevelopmentSupportCategoryCode, number>
+  };
+}

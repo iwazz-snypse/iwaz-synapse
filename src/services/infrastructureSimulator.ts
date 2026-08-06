@@ -17,8 +17,9 @@ export function getResourceStatus(server: ResourceStatusInput): ResourceStatus {
 }
 
 export function createInfrastructureSnapshot(assets: ServerAsset[], tick: number): RuntimeServerAsset[] {
+  const snapshotAt = new Date(simulatorStartedAt + tick * 5000).toISOString();
   return assets.map((asset, index) => {
-    if (asset.assetStatus === 'BROKEN') return { ...asset, cpuUsage: null, memoryUsage: null, gpuUsage: null, gpuMemoryUsage: null, diskUsage: null, resourceStatus: 'UNAVAILABLE' };
+    if (asset.assetStatus === 'BROKEN') return { ...asset, cpuUsage: null, memoryUsage: null, gpuUsage: null, gpuMemoryUsage: null, diskUsage: null, resourceStatus: 'UNAVAILABLE', updatedAt: snapshotAt };
     const isTrainingServer = ['asset-65', 'asset-66'].includes(asset.id);
     const isIdle = ['asset-112', 'asset-210'].includes(asset.id) || asset.operationalStatus === 'IDLE' || asset.assetStatus === 'UNUSED';
     const center = isIdle ? 12 : isTrainingServer ? 68 : 38 + index % 4 * 5;
@@ -31,7 +32,7 @@ export function createInfrastructureSnapshot(assets: ServerAsset[], tick: number
       gpuMemoryUsage: asset.gpuCount ? wave(index + 10, tick, isTrainingServer ? 81 : 46, 8) : null,
       diskUsage: wave(index + 13, tick, 44 + index % 5 * 5, 5),
       resourceStatus: 'AVAILABLE',
-      updatedAt: new Date(simulatorStartedAt + tick * 5000).toISOString()
+      updatedAt: snapshotAt
     };
     return { ...next, resourceStatus: getResourceStatus(next) };
   });

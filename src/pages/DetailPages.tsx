@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DetailPageHeader, MetricCard, ProgressBar, SectionCard, StatusBadge } from '../components/ui';
 import { developmentSupportPosts } from '../mocks/developerKnowledge.mock';
-import { wikiDocuments } from '../mocks/wiki.mock';
 import { useAppData } from '../providers/AppDataProvider';
 import { categoryOptions, getCategoryLabel } from '../services/developmentSupport';
+import { getRelatedWikiDocuments, getWikiDocument } from '../services/wikiKnowledge';
 import type { Severity } from '../types';
 import type { AutomationRequestStatus } from '../types/workspace';
 
@@ -50,10 +50,10 @@ export function ServerDetailPage() {
 
 export function WikiDocumentDetailPage() {
   const { documentId } = useParams();
-  const doc = wikiDocuments.find((item) => item.id === Number(documentId));
+  const doc = getWikiDocument(Number(documentId));
   if (!doc) return <MissingDetail backTo="/wiki?view=documents" label="위키"/>;
-  const related = wikiDocuments.filter((item) => doc.relatedDocumentIds.includes(item.id));
-  return <><DetailPageHeader backTo="/wiki?view=documents" backLabel="위키 목록" eyebrow={`사내 위키 · ${doc.category}`} title={doc.title} description={doc.summary} status={<StatusBadge tone="normal">{doc.status}</StatusBadge>} meta={<><span>{doc.version}</span><span>시행 {doc.effectiveAt}</span><span>{doc.department} · {doc.author}</span></>}/><div className="detail-reading-layout"><article className="document-body"><h2>본문</h2><p>{doc.body}</p><h2>변경 요약</h2><p>{doc.changedSummary}</p></article><aside className="detail-aside"><SectionCard title="문서 정보"><dl className="detail-grid detail-grid--single"><div><dt>공개 범위</dt><dd>{doc.visibility}</dd></div><div><dt>최근 개정</dt><dd>{doc.revisedAt}</dd></div><div><dt>태그</dt><dd>{doc.tags.join(', ')}</dd></div></dl></SectionCard><SectionCard title="첨부파일"><div className="file-list">{doc.attachmentNames.length ? doc.attachmentNames.map((name) => <span key={name}><FileText/>{name}</span>) : <p>첨부파일이 없습니다.</p>}</div></SectionCard><SectionCard title="관련 위키"><div className="compact-list">{related.length ? related.map((item) => <Link key={item.id} to={`/wiki/documents/${item.id}`}><FileText/><span><strong>{item.title}</strong><small>{item.version} · {item.department}</small></span></Link>) : <p>관련 위키가 없습니다.</p>}</div></SectionCard></aside></div></>;
+  const related = getRelatedWikiDocuments(doc);
+  return <><DetailPageHeader backTo="/wiki?view=documents" backLabel="위키 목록" eyebrow={`사내 위키 · ${doc.category}`} title={doc.title} description={doc.summary} status={<StatusBadge tone="normal">{doc.status}</StatusBadge>} meta={<><span>{doc.version}</span><span>시행 {doc.effectiveAt}</span><span>{doc.department} · {doc.author}</span></>}/><div className="detail-reading-layout"><article className="document-body"><h2>본문</h2><p>{doc.body}</p><h2>변경 요약</h2><p>{doc.changedSummary}</p><h2>버전 이력</h2><div className="history-timeline">{doc.revisionHistory.map((revision) => <article key={revision.version}><span/><div><strong>{revision.version} · {revision.author}</strong><small>개정 {revision.revisedAt} · 시행 {revision.effectiveAt}</small><p>{revision.summary}</p></div></article>)}</div></article><aside className="detail-aside"><SectionCard title="문서 정보"><dl className="detail-grid detail-grid--single"><div><dt>공개 범위</dt><dd>{doc.visibility}</dd></div><div><dt>최근 개정</dt><dd>{doc.revisedAt}</dd></div><div><dt>태그</dt><dd>{doc.tags.join(', ')}</dd></div></dl></SectionCard><SectionCard title="첨부파일"><div className="file-list">{doc.attachmentNames.length ? doc.attachmentNames.map((name) => <span key={name}><FileText/>{name}</span>) : <p>첨부파일이 없습니다.</p>}</div></SectionCard><SectionCard title="관련 위키"><div className="compact-list">{related.length ? related.map((item) => <Link key={item.id} to={`/wiki/documents/${item.id}`}><FileText/><span><strong>{item.title}</strong><small>{item.version} · {item.department}</small></span></Link>) : <p>관련 위키가 없습니다.</p>}</div></SectionCard></aside></div></>;
 }
 
 export function DeveloperPostDetailPage() {

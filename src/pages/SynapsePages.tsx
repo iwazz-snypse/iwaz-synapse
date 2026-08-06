@@ -1,14 +1,15 @@
-import { AlertTriangle, ArrowRight, BookOpenText, Bot, Code2, FileText, Lightbulb, Send, UserRound, Workflow } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BookOpenText, Bot, ChevronLeft, ChevronRight, Code2, FileText, Lightbulb, Send, Server, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MetricCard, PageHeader, SearchInput, SectionCard, StatusBadge, Tabs } from '../components/ui';
+import { MetricCard, Modal, PageHeader, ProgressBar, SearchInput, SectionCard, StatusBadge, Tabs, Toast } from '../components/ui';
 import { InfrastructurePage } from '../features/infrastructure/InfrastructurePage';
 import { WorkspacePage } from '../features/workspace/WorkspacePage';
 import { developmentSupportPosts } from '../mocks/developerKnowledge.mock';
-import { knowledgeAnswers, wikiCategories, wikiDocuments } from '../mocks/wiki.mock';
+import { wikiCategories, wikiDocuments } from '../mocks/wiki.mock';
 import { useAppData } from '../providers/AppDataProvider';
 import { activityDate, activitySummary, formatMinutes } from '../services/workActivityDataProvider';
-import { categoryOptions, getAllPosts, getCategoryLabel, getFrequentPosts, getMyPosts, getPostsByCategory, getResolvedPosts, normalizeCategory } from '../services/developmentSupport';
+import { categoryOptions, filterDevelopmentSupportPosts, getAllPosts, getCategoryLabel, getDevelopmentSupportStats, getFrequentPosts, getMyPosts, getResolvedPosts, normalizeCategory } from '../services/developmentSupport';
+import { getGroundedWikiAnswer } from '../services/wikiKnowledge';
 import type { Theme } from '../hooks/useTheme';
 import type { NotificationItem } from '../types';
 
@@ -43,12 +44,43 @@ export function WikiPageV2() {
   const [view, setView] = useView('documents', wikiViews);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('전체');
+  const [department, setDepartment] = useState('전체 부서');
   const [question, setQuestion] = useState('');
-  const [answerKey, setAnswerKey] = useState<string | null>(null);
-  const filtered = wikiDocuments.filter((doc) => (category === '전체' || doc.category === category) && `${doc.title} ${doc.summary} ${doc.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
-  const ask = () => { const key = Object.keys(knowledgeAnswers).find((item) => question.includes(item)); setAnswerKey(key || 'none'); };
-  const answer = answerKey && answerKey !== 'none' ? knowledgeAnswers[answerKey] : null;
-  return <><PageHeader eyebrow="사내 지식" title="사내 위키" description="사내 공지, 규정과 업무 매뉴얼을 확인합니다."/><Tabs items={['위키', '챗봇']} value={view === 'documents' ? '위키' : '챗봇'} onChange={(label) => setView(label === '위키' ? 'documents' : 'chat')}/>{view === 'documents' ? <SectionCard><div className="filter-bar"><SearchInput value={query} onChange={setQuery} placeholder="위키 제목, 내용, 태그 검색"/><select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="위키 분류">{wikiCategories.map((item) => <option key={item}>{item}</option>)}</select><StatusBadge tone="info">위키 {filtered.length}건</StatusBadge></div><div className="wiki-grid">{filtered.map((doc) => <Link className="wiki-card" key={doc.id} to={`/wiki/documents/${doc.id}`}><div><StatusBadge tone={doc.category === '공지' ? 'info' : 'normal'}>{doc.category}</StatusBadge><span>{doc.version}</span></div><h3>{doc.title}</h3><p>{doc.summary}</p><small>{doc.department} · 개정 {doc.revisedAt}</small></Link>)}</div>{!filtered.length && <EmptyPanel title="검색 결과가 없습니다" description="검색어나 위키 분류를 변경해 보세요."/>}</SectionCard> : <SectionCard title="챗봇" description="사내 위키를 기반으로 규정과 업무 절차를 안내합니다."><div className="chat-shell"><div className="chat-message chat-message--assistant"><Bot/><div><strong>지식 도우미</strong><p>보안, 개발 환경, 서버 자산 관리 기준을 질문해 주세요.</p></div></div>{answerKey && <div className="chat-message chat-message--assistant"><Bot/><div><strong>지식 도우미</strong><StatusBadge tone={answer ? 'normal' : 'warning'}>{answer ? '답변 가능' : '근거 부족'}</StatusBadge><p>{answer?.answer || '관련 위키에서 확인할 수 없습니다. 질문 범위를 조금 더 구체적으로 입력한 후 최신 적용 여부는 담당 부서에 문의해 주세요.'}</p>{answer && <div className="source-list"><small>아래 위키를 기준으로 안내합니다.</small>{answer.sourceIds.map((id) => { const doc = wikiDocuments.find((item) => item.id === id)!; return <Link key={id} to={`/wiki/documents/${doc.id}`}><FileText/><span><strong>{doc.title} · {doc.version}</strong><small>시행 {doc.effectiveAt} · {doc.department} · 원문 보기</small></span></Link>; })}</div>}</div></div>}<div className="chat-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && question.trim() && ask()} placeholder="위키에서 찾거나 질문을 입력하세요" aria-label="질문 입력"/><button className="button button--primary" disabled={!question.trim()} onClick={ask}><Send/> 질문하기</button></div></div></SectionCard>}</>;
+  const [answer, setAnswer] = useState<ReturnType<typeof getGroundedWikiAnswer> | undefined>(undefined);
+  const departments = [...new Set(wikiDocuments.map((doc) => doc.department))];
+  const filtered = wikiDocuments.filter((doc) => (category === '전체' || doc.category === category) && (department === '전체 부서' || doc.department === department) && `${doc.title} ${doc.summary} ${doc.body} ${doc.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
+  const latestDocuments = [...wikiDocuments].sort((a, b) => b.revisedAt.localeCompare(a.revisedAt));
+  const frequentDocuments = wikiDocuments.filter((doc) => [1, 2, 3].includes(doc.id));
+  const ask = () => setAnswer(getGroundedWikiAnswer(question));
+  return <>
+    <PageHeader eyebrow="사내 지식" title="사내 위키" description="업무에 필요한 공지, 규정과 매뉴얼을 검색하고 근거와 함께 확인합니다."/>
+    <Tabs items={['위키', '챗봇']} value={view === 'documents' ? '위키' : '챗봇'} onChange={(label) => setView(label === '위키' ? 'documents' : 'chat')}/>
+    {view === 'documents' ? <>
+      <SectionCard className="wiki-search-hero">
+        <div><p className="eyebrow">CONNECTED KNOWLEDGE</p><h2>업무 지식을 한 번에 찾으세요.</h2><p>제목, 본문과 태그를 통합 검색하고 최신 적용 버전을 확인할 수 있습니다.</p></div>
+        <SearchInput value={query} onChange={setQuery} placeholder="제목 · 본문 · 태그 통합 검색"/>
+      </SectionCard>
+      <div className="wiki-explorer-bar">
+        <div className="category-pills" aria-label="위키 카테고리">{wikiCategories.map((item) => <button type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>{item}</button>)}</div>
+        <select className="wiki-department-filter" value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="위키 부서 필터"><option>전체 부서</option>{departments.map((item) => <option key={item}>{item}</option>)}</select>
+      </div>
+      <div className="wiki-layout">
+        <SectionCard title="위키 문서" description={`${filtered.length}개의 문서를 열람할 수 있습니다.`}>
+          <div className="document-list">{filtered.map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><span className="document-icon"><FileText/></span><span><span className="document-meta"><StatusBadge tone={doc.category === '공지' ? 'info' : 'normal'}>{doc.category}</StatusBadge>{doc.version} · 개정 {doc.revisedAt}</span><strong>{doc.title}</strong><p>{doc.summary}</p><em>{doc.department} · 시행 {doc.effectiveAt}</em></span><ArrowRight/></Link>)}</div>
+          {!filtered.length && <EmptyPanel title="검색 결과가 없습니다" description="검색어나 부서·카테고리 필터를 변경해 보세요."/>}
+        </SectionCard>
+        <aside className="wiki-sidebar">
+          <SectionCard title="자주 찾는 위키"><div className="mini-list">{frequentDocuments.map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><strong>{doc.title}</strong><small>{doc.category} · {doc.version}</small></Link>)}</div></SectionCard>
+          <SectionCard title="최신 개정"><div className="mini-list">{latestDocuments.slice(0, 4).map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><strong>{doc.title}</strong><small>{doc.revisedAt} · {doc.department}</small></Link>)}</div></SectionCard>
+        </aside>
+      </div>
+    </> : <div className="wiki-chat-layout">
+      <SectionCard title="챗봇" description="사내 위키에 게시된 내용 안에서 규정과 업무 절차를 안내합니다.">
+        <div className="chat-shell"><div className="chat-message chat-message--assistant"><Bot/><div><strong>지식 도우미</strong><p>보안, 개발 환경, 서버 자산 관리 기준을 질문해 주세요.</p></div></div>{answer !== undefined && <div className="chat-message chat-message--assistant"><Bot/><div><strong>지식 도우미</strong><StatusBadge tone={answer ? 'normal' : 'warning'}>{answer ? '근거 확인' : '답변 제한'}</StatusBadge><p>{answer?.answer || '게시된 위키에서 확인할 수 없습니다. 질문 범위를 구체화하거나 담당 부서에 문의해 주세요.'}</p>{answer && <div className="source-list"><small>아래 문서의 적용 버전을 기준으로 안내합니다.</small>{answer.sources.map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><FileText/><span><strong>{doc.title} · {doc.version}</strong><small>시행 {doc.effectiveAt} · {doc.department} · 원문 보기</small></span></Link>)}</div>}</div></div>}<div className="chat-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && question.trim() && ask()} placeholder="위키에서 찾거나 질문을 입력하세요" aria-label="질문 입력"/><button className="button button--primary" disabled={!question.trim()} onClick={ask}><Send/> 질문하기</button></div></div>
+      </SectionCard>
+      <aside className="wiki-sidebar"><SectionCard title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 원문으로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard></aside>
+    </div>}
+  </>;
 }
 
 const developerViews = ['errors', 'resolved', 'frequent', 'mine'] as const;
@@ -63,15 +95,66 @@ export function DeveloperSupportPageV2() {
   const resolvedPosts = getResolvedPosts(allPosts);
   const frequentPosts = getFrequentPosts(allPosts);
   const myPosts = getMyPosts(allPosts);
+  const stats = getDevelopmentSupportStats(allPosts);
   const currentPosts = view === 'errors' ? allPosts : view === 'resolved' ? resolvedPosts : view === 'frequent' ? frequentPosts : myPosts;
-  const filtered = getPostsByCategory(currentPosts, category).filter((post) => (severity === '전체 심각도' || post.severity === severity) && `${post.title} ${post.message} ${post.stack.join(' ')} ${post.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
+  const filtered = filterDevelopmentSupportPosts(currentPosts, { category, severity: severity === '전체 심각도' ? 'ALL' : severity as '낮음' | '보통' | '높음' | '긴급', query });
   const tabLabels = ['코드 에러 공유', '해결 사례', '자주 발생하는 오류', '내 등록 내역'];
   const statusTone = (status: string) => status === '해결 완료' ? 'normal' as const : status === '보류' ? 'info' as const : 'warning' as const;
   const updateCategory = (next: string) => { const normalized = normalizeCategory(next); setParams({ view, ...(normalized === 'ALL' ? {} : { category: normalized }) }); };
   const updateView = (nextView: string) => setParams({ view: nextView, ...(category === 'ALL' ? {} : { category }) });
-  return <><PageHeader eyebrow="개발 지식" title="개발 지원" description="오류 원인과 해결 사례를 기술 환경별로 검색하고 공유합니다." action={<Link className="button button--primary" to="/developer-support/errors/new">오류 등록</Link>}/><div className="developer-stats"><span>전체 <strong>{allPosts.length}</strong></span><span>해결 중 <strong>{allPosts.filter((post) => post.status === '해결 중').length}</strong></span><span>해결 완료 <strong>{resolvedPosts.length}</strong></span><span>자주 발생 <strong>{frequentPosts.length}</strong></span><span>내 등록 <strong>{myPosts.length}</strong></span></div><Tabs items={tabLabels} value={tabLabels[developerViews.indexOf(view as typeof developerViews[number])]} onChange={(label) => updateView(developerViews[tabLabels.indexOf(label)])}/><SectionCard><div className="filter-bar"><SearchInput value={query} onChange={setQuery} placeholder="오류 메시지, 기술, 태그 검색"/><select value={category} onChange={(event) => updateCategory(event.target.value)} aria-label="카테고리 필터">{categoryOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><select value={severity} onChange={(event) => setSeverity(event.target.value)} aria-label="심각도 필터"><option>전체 심각도</option><option>낮음</option><option>보통</option><option>높음</option><option>긴급</option></select><StatusBadge tone="info">검색 결과 {filtered.length}건</StatusBadge></div><div className="developer-list">{filtered.map((post) => <Link key={post.id} to={`/developer-support/errors/${post.id}`}><span className="code-icon"><Code2/></span><span><strong>{post.title}</strong><small>{post.message}</small><em>{getCategoryLabel(post.category)} · {post.stack.join(' · ')} · 조회 {post.viewCount} · 반복 {post.occurrenceCount}회 · {post.updatedAt}</em></span><span className="developer-list__status"><StatusBadge tone={post.severity === '긴급' ? 'danger' : post.severity === '높음' ? 'warning' : 'info'}>{post.severity}</StatusBadge><StatusBadge tone={statusTone(post.status)}>{post.status}</StatusBadge></span></Link>)}</div>{!filtered.length && <EmptyPanel title="조건에 맞는 게시글이 없습니다" description="검색어나 카테고리, 심각도 조건을 변경해 보세요."/>}</SectionCard></>;
+  return <><PageHeader eyebrow="개발 지식" title="개발 지원" description="오류 원인과 해결 사례를 기술 환경별로 검색하고 공유합니다." action={<Link className="button button--primary" to="/developer-support/errors/new">오류 등록</Link>}/><div className="developer-stats"><span>전체 <strong>{stats.total}</strong></span><span>해결 중 <strong>{stats.resolving}</strong></span><span>해결 완료 <strong>{stats.resolved}</strong></span><span>자주 발생 <strong>{stats.frequent}</strong></span><span>내 등록 <strong>{stats.mine}</strong></span></div><Tabs items={tabLabels} value={tabLabels[developerViews.indexOf(view as typeof developerViews[number])]} onChange={(label) => updateView(developerViews[tabLabels.indexOf(label)])}/><SectionCard><div className="filter-bar"><SearchInput value={query} onChange={setQuery} placeholder="오류 메시지, 기술, 태그 검색"/><select value={category} onChange={(event) => updateCategory(event.target.value)} aria-label="카테고리 필터">{categoryOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><select value={severity} onChange={(event) => setSeverity(event.target.value)} aria-label="심각도 필터"><option>전체 심각도</option><option>낮음</option><option>보통</option><option>높음</option><option>긴급</option></select><StatusBadge tone="info">검색 결과 {filtered.length}건</StatusBadge></div><div className="developer-list">{filtered.map((post) => <Link key={post.id} to={`/developer-support/errors/${post.id}`}><span className="code-icon"><Code2/></span><span><strong>{post.title}</strong><small>{post.message}</small><em>{getCategoryLabel(post.category)} · {post.stack.join(' · ')} · 조회 {post.viewCount} · 반복 {post.occurrenceCount}회 · {post.updatedAt}</em></span><span className="developer-list__status"><StatusBadge tone={post.severity === '긴급' ? 'danger' : post.severity === '높음' ? 'warning' : 'info'}>{post.severity}</StatusBadge><StatusBadge tone={statusTone(post.status)}>{post.status}</StatusBadge></span></Link>)}</div>{!filtered.length && <EmptyPanel title="조건에 맞는 게시글이 없습니다" description="검색어나 카테고리, 심각도 조건을 변경해 보세요."/>}</SectionCard></>;
 }
 
 export function WorkspacePageV2() { return <WorkspacePage/>; }
 export function NotificationsPageV2({ notifications, onMarkRead, onMarkAllRead }: { notifications: NotificationItem[]; onMarkRead: (id: number) => void; onMarkAllRead: () => void }) { return <><PageHeader title="전체 알림" description="업무지원 서비스에서 전달된 변경과 확인 요청을 관리합니다." action={<button className="button button--secondary" onClick={onMarkAllRead}>모두 읽음</button>}/><SectionCard><div className="notification-page-list">{notifications.map((item) => <article key={item.id} className={item.read ? '' : 'is-unread'}><span className={`notification-dot notification-dot--${item.severity}`}/><div><strong>{item.title}</strong><p>{item.description}</p><small>{item.type} · {item.time}</small></div>{!item.read && <button className="text-button" onClick={() => onMarkRead(item.id)}>읽음 처리</button>}</article>)}</div></SectionCard></>; }
-export function MyPageV2({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) { const { requests, activities } = useAppData(); const latest = [...new Set(activities.map(activityDate))].sort().at(-1)!; const summary = activitySummary(activities.filter((item) => activityDate(item) === latest)); return <><PageHeader eyebrow="개인 업무" title="마이페이지" description="내 업무 현황과 작성한 지식, 화면 환경을 관리합니다."/><SectionCard className="profile-hero"><div className="profile-avatar"><UserRound/></div><div><h2>사용자</h2><p>제품개발팀 · 개발 직군</p><span>업무지원 포털 이용자</span></div></SectionCard><div className="profile-insight-grid"><MetricCard label="내 자동화 요청" value={requests.filter((item) => item.requester === '사용자').length} helper={`${requests.filter((item) => item.status === '적용 완료').length}건 적용 완료`} tone="normal"/><MetricCard label="최근 업무 분석" value={formatMinutes(summary.totalMinutes)} helper={`${latest} · ${summary.completed}건 완료`} tone="info"/><MetricCard label="내 등록 내역" value={getMyPosts(developmentSupportPosts).length} helper="개발 지원 지식" tone="info"/></div><div className="two-column-grid"><SectionCard title="내 업무 바로가기"><div className="compact-list"><Link to="/workspace?view=history"><Workflow/><span><strong>자동화 요청 현황</strong><small>처리 상태와 실행 결과 확인</small></span></Link><Link to="/workspace?view=insights"><Lightbulb/><span><strong>최근 업무 분석</strong><small>일별 업무 흐름 확인</small></span></Link></div></SectionCard><SectionCard title="화면 설정"><div className="setting-row"><span><strong>색상 테마</strong><small>현재 {theme === 'dark' ? '다크 모드' : '라이트 모드'}</small></span><button className="button button--secondary" onClick={onToggleTheme}>테마 전환</button></div></SectionCard></div></>; }
+export function MyPageV2({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
+  const { requests, activities, issues, candidates, currentUser, assignedServers, recentWikiQuestions } = useAppData();
+  const activityDates = [...new Set(activities.map(activityDate))].sort();
+  const latest = activityDates.at(-1)!;
+  const [date, setDate] = useState(latest);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  const selectedActivities = activities.filter((item) => activityDate(item) === date);
+  const summary = activitySummary(selectedActivities);
+  const myRequests = requests.filter((item) => item.requester === currentUser.requesterName);
+  const unresolvedIssues = issues.filter((item) => !item.resolved);
+  const activeCandidates = candidates.filter((item) => item.status === '검토 대기');
+  const myPosts = getMyPosts(developmentSupportPosts);
+  const categoryMinutes = Object.entries(selectedActivities.reduce<Record<string, number>>((result, item) => {
+    result[item.type] = (result[item.type] || 0) + item.durationMinutes;
+    return result;
+  }, {})).sort(([, a], [, b]) => b - a);
+  const maxDuration = Math.max(...selectedActivities.map((item) => item.durationMinutes), 1);
+  const selectedDateIndex = activityDates.indexOf(date);
+  const analysisCompletedAt = selectedActivities.length ? new Date(Math.max(...selectedActivities.map((item) => new Date(item.occurredAt).getTime() + item.durationMinutes * 60000))).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '-';
+  const moveDate = (direction: -1 | 1) => {
+    const next = activityDates[selectedDateIndex + direction];
+    if (next) setDate(next);
+  };
+  const timeRange = (occurredAt: string, durationMinutes: number) => {
+    const start = new Date(occurredAt);
+    const end = new Date(start.getTime() + durationMinutes * 60000);
+    const time = (value: Date) => value.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `${time(start)}-${time(end)}`;
+  };
+  return <>
+    <PageHeader title="마이페이지" description="개인 업무 흐름과 AI 분석 결과, 자동화 현황을 확인합니다."/>
+    <div className="profile-layout">
+      <SectionCard className="profile-card my-page-profile-card">
+        <div className="profile-avatar">김</div><h2>{currentUser.displayName}</h2><p>{currentUser.department}</p><StatusBadge tone="info">{currentUser.role}</StatusBadge><small>{currentUser.responsibility}</small>
+        <dl><div><dt>이메일</dt><dd>{currentUser.email}</dd></div><div><dt>직급</dt><dd>{currentUser.position}</dd></div><div><dt>소속 부서</dt><dd>{currentUser.department}</dd></div></dl>
+        <button className="button button--secondary button--full" onClick={() => setFeedbackOpen(true)}>분석 내용 수정 요청</button>
+      </SectionCard>
+      <div className="profile-main">
+        <div className="my-page-filter-bar"><div className="date-navigator"><button onClick={() => moveDate(-1)} disabled={selectedDateIndex <= 0} aria-label="이전 업무일"><ChevronLeft/></button><input type="date" aria-label="업무일 선택" value={date} onChange={(event) => setDate(event.target.value)}/><button onClick={() => moveDate(1)} disabled={selectedDateIndex === activityDates.length - 1} aria-label="다음 업무일"><ChevronRight/></button></div><select aria-label="소속 부서" value={currentUser.department} disabled><option>{currentUser.department}</option></select><select aria-label="사용자" value={currentUser.name} disabled><option>{currentUser.name}</option></select></div>
+        <SectionCard title="오늘의 업무 요약" description={`분석 완료 ${analysisCompletedAt}`}><p className="insight-summary-copy">{selectedActivities.length ? `${date}에는 ${selectedActivities.length}건의 업무를 ${formatMinutes(summary.totalMinutes)} 동안 수행했고, 완료 ${summary.completed}건과 진행·대기 ${selectedActivities.length - summary.completed}건이 확인되었습니다.` : '선택한 날짜의 업무 활동이 없습니다.'}</p><div className="my-summary-feed">{selectedActivities.map((item) => <article key={item.id}><time>{item.occurredAt.slice(11, 16)}</time><span className={`activity-marker activity-marker--${item.status === '완료' ? 'normal' : 'warning'}`}/><div><span><StatusBadge tone={item.status === '완료' ? 'normal' : item.status === '진행 중' ? 'warning' : 'info'}>{item.status}</StatusBadge><strong>{item.title}</strong></span><p>{item.description}</p><small>{item.program} · {item.project} · {item.durationMinutes}분</small></div></article>)}</div></SectionCard>
+        <div className="two-column-grid"><SectionCard title="활동 구간 타임라인"><div className="activity-timeline">{selectedActivities.map((item) => <article key={item.id}><time>{timeRange(item.occurredAt, item.durationMinutes)}</time><span className="activity-timeline__line"><i style={{ width: `${Math.max(28, item.durationMinutes / maxDuration * 100)}%` }}/></span><div><strong>{item.type}</strong><small>{item.title} · {item.durationMinutes}분</small></div></article>)}</div></SectionCard><SectionCard title="업무 카테고리별 소요 시간"><div className="category-distribution">{categoryMinutes.map(([category, minutes]) => <ProgressBar key={category} label={category} value={Math.round(minutes / Math.max(summary.totalMinutes, 1) * 100)} tone="info"/>)}</div></SectionCard></div>
+        <div className="profile-insight-grid"><MetricCard label="완료 작업" value={summary.completed} helper="선택 업무일 기준" tone="normal"/><MetricCard label="진행 중 작업" value={selectedActivities.filter((item) => item.status === '진행 중' || item.status === '대기').length} helper="후속 확인" tone="warning"/><MetricCard label="자동화 후보" value={activeCandidates.length} helper="검토 대기" tone="info"/><MetricCard label="발생 이슈" value={issues.length} helper={`미해결 ${unresolvedIssues.length}건`} tone={unresolvedIssues.length ? 'danger' : 'normal'}/></div>
+        <SectionCard title="내 업무 자산과 요청"><div className="activity-grid"><Link to="/workspace?view=candidates"><Lightbulb/><span><strong>자동화 추천 {activeCandidates.length}건</strong><small>내 요청 {myRequests.length}건 · 검토 대기</small></span><ArrowRight/></Link><Link to="/infrastructure?view=status&mode=overview"><Server/><span><strong>담당 서버 {assignedServers.length}대</strong><small>현재 상태 확인</small></span><ArrowRight/></Link><Link to="/wiki?view=chat"><BookOpenText/><span><strong>최근 위키 질문 {recentWikiQuestions.length}건</strong><small>근거 문서 확인</small></span><ArrowRight/></Link><Link to="/developer-support?view=mine"><Code2/><span><strong>개발 지식 {myPosts.length}건</strong><small>내 등록 내역</small></span><ArrowRight/></Link></div></SectionCard>
+        <SectionCard title="화면 설정" description="업무 화면의 색상 테마를 선택합니다."><div className="setting-row"><span><strong>라이트·다크 테마</strong><small>현재 {theme === 'dark' ? '다크 모드' : '라이트 모드'}</small></span><button className="button button--secondary" onClick={onToggleTheme}>테마 전환</button></div></SectionCard>
+      </div>
+    </div>
+    <Modal title="분석 내용 수정 요청" open={feedbackOpen} onClose={() => setFeedbackOpen(false)} footer={<div className="button-row"><button className="button button--secondary" onClick={() => setFeedbackOpen(false)}>취소</button><button className="button button--primary" onClick={() => { setFeedbackOpen(false); setToast('수정 요청이 접수되었습니다.'); }}>요청 제출</button></div>}><label className="field"><span>수정이 필요한 내용</span><textarea rows={6} placeholder="수정이 필요한 업무 기록이나 분석 내용을 입력하세요."/></label></Modal>
+    {toast && <Toast message={toast} onClose={() => setToast('')}/>}
+  </>;
+}
