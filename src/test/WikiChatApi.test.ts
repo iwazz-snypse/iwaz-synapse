@@ -15,7 +15,7 @@ describe('wiki chat server function', () => {
       documentId: 'WORK-OVERTIME-2026-2.0',
       version: '2.0',
       status: 'CURRENT',
-      department: '인재운영팀'
+      department: '인사운영'
     });
     expect(JSON.stringify(payload)).not.toMatch(/AI_GATEWAY_API_KEY|systemInstruction/);
   });

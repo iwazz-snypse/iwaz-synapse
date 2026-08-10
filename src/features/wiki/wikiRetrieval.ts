@@ -6,7 +6,6 @@ import type {
   WikiSearchChunk,
 } from './types.js';
 
-const searchIndex = wikiRepository.getSearchIndex();
 const stopWords = new Set([
   '관련', '기준', '규정', '안내', '알려줘', '알려주세요', '어떻게', '무엇', '뭐야', '되나요',
   '돼요', '해야', '하는', '하면', '있나요', '회사', '사내', '업무', '사용', '처리', '절차',
@@ -112,6 +111,7 @@ function scoreChunk(chunk: WikiSearchChunk, terms: string[], questionBigrams: Se
 }
 
 function selectTemporalChunks(question: string, contextDocuments: WikiDocument[]) {
+  const searchIndex = wikiRepository.getSearchIndex();
   const year = Number(question.match(/20\d{2}/)?.[0] ?? 0);
   const version = question.match(/(?:\bv|버전\s*)(\d+\.\d+)/)?.[1];
   const compareVersions = versionQuestionPattern.test(question);
@@ -194,5 +194,5 @@ export function retrieveWikiContexts(question: string, history: WikiChatHistoryM
 }
 
 export function getWikiSearchIndex() {
-  return searchIndex;
+  return wikiRepository.getSearchIndex();
 }

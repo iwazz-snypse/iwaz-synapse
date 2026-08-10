@@ -7,6 +7,9 @@
     "api/wiki-chat.ts": {
       "maxDuration": 60,
       "supportsCancellation": true
+    },
+    "api/wiki-data.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [

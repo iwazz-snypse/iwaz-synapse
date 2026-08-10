@@ -7,7 +7,18 @@ export interface WikiDatasetInfo {
   years: number[];
   documentCount: number;
   documentsPerYear: Record<string, number>;
-  privacy: string;
+  sourceKind: 'external-company-board-export' | string;
+}
+
+export interface WikiAttachment {
+  attachmentId: string;
+  name: string;
+  extension: string;
+  mimeType: string;
+  size: number;
+  relativeSourcePath: string;
+  searchable: boolean;
+  textExtractionStatus: string;
 }
 
 export interface WikiDocumentRecord {
@@ -19,20 +30,20 @@ export interface WikiDocumentRecord {
   version: string;
   status: WikiDocumentStatus;
   department: string;
+  author: string;
+  sourcePostId: string;
   publishedAt: string;
   effectiveAt: string;
   supersedesId: string | null;
   keywords: string[];
   summary: string;
+  extractedText: string;
   changeNote: string;
   independent: boolean;
-  file: string;
-  mimeType: 'application/pdf' | 'text/html';
-  pageCount: number;
+  sourceHtmlPath: string;
   fileSizeBytes: number;
   sha256: string;
-  isFictional: boolean;
-  attachments: string[];
+  attachments: WikiAttachment[];
   sourceProvenance: string;
 }
 
@@ -73,7 +84,6 @@ export interface WikiDocumentContent {
 }
 
 export interface WikiDocument extends WikiDocumentRecord {
-  fileUrl: string;
   content: WikiDocumentContent;
 }
 

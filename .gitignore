@@ -15,3 +15,8 @@ vitest.config.js
 vitest.config.d.ts
 
 .vercel
+
+# Generated from the external, approved company-board export.
+# Source files and generated company content must never be committed.
+/public/wiki-data/
+/src/features/wiki/data/

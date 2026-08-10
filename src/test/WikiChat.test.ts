@@ -3,11 +3,11 @@ import { answerWikiQuestion } from '../features/wiki/wikiChatEngine';
 import { getWikiSearchIndex, normalizeWikiQuestion, retrieveWikiContexts, tokenizeWikiText } from '../features/wiki/wikiRetrieval';
 
 describe('wiki chat retrieval and grounding', () => {
-  it('uses the generated sanitized notice search index', () => {
+  it('uses the generated external-board search index', () => {
     const index = getWikiSearchIndex();
-    expect(index.documentCount).toBe(30);
-    expect(index.chunks.length).toBeGreaterThanOrEqual(30);
-    expect(index.chunks.every((chunk) => chunk.content.length > 80 && chunk.content.length <= 1000)).toBe(true);
+    expect(index.documentCount).toBe(10);
+    expect(index.chunks.length).toBeGreaterThanOrEqual(10);
+    expect(index.chunks.every((chunk) => chunk.content.length > 50 && chunk.content.length <= 1000)).toBe(true);
     expect(new Set(index.chunks.map((chunk) => chunk.chunkId)).size).toBe(index.chunks.length);
   });
 

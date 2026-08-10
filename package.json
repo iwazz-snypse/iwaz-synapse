@@ -11,7 +11,12 @@
     "build": "tsc --noEmit -p tsconfig.app.json && vite build --configLoader runner",
     "preview": "vite preview --configLoader runner",
     "test": "vitest run --config vitest.config.ts --configLoader runner",
-    "wiki:index": "node scripts/python-runner.mjs scripts/wiki_index.py",
+    "wiki:ingest": "node scripts/python-runner.mjs scripts/ingest_company_wiki.py",
+    "wiki:ingest:test": "node scripts/python-runner.mjs scripts/ingest_company_wiki_test.py",
+    "wiki:upload": "node scripts/python-runner.mjs scripts/upload_wiki_snapshot.py",
+    "wiki:upload:test": "node scripts/python-runner.mjs scripts/upload_wiki_snapshot_test.py",
+    "wiki:publish": "npm run wiki:ingest && npm run wiki:upload",
+    "wiki:index": "npm run wiki:ingest",
     "wiki:migrate": "node scripts/python-runner.mjs scripts/wiki_index.py --migrate-legacy",
     "wiki:test": "node scripts/python-runner.mjs scripts/wiki_index_test.py"
   },

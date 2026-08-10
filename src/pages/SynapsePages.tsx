@@ -5,7 +5,6 @@ import { MetricCard, Modal, PageHeader, ProgressBar, SearchInput, SectionCard, S
 import { InfrastructurePage } from '../features/infrastructure/InfrastructurePage';
 import { useWikiData } from '../features/wiki/WikiDataProvider';
 import { WikiChatPanel } from '../features/wiki/WikiChatPanel';
-import { featuredWikiDocumentIds } from '../features/wiki/wikiRepository';
 import { filterWikiDocuments, selectDocumentsForYear, selectRecentDocuments } from '../features/wiki/wikiSelectors';
 import { WorkspacePage } from '../features/workspace/WorkspacePage';
 import { developmentSupportPosts } from '../mocks/developerKnowledge.mock';
@@ -59,7 +58,7 @@ export function WikiPageV2() {
     : selectDocumentsForYear(allDocuments, year).filter((document) => scope === 'all' || document.status === 'CURRENT');
   const filtered = filterWikiDocuments(sourceDocuments, { query, category, department });
   const latestDocuments = selectRecentDocuments(repository.getCurrentDocuments());
-  const featuredDocuments = featuredWikiDocumentIds.flatMap((documentId) => repository.getDocumentById(documentId) ?? []);
+  const featuredDocuments = selectRecentDocuments(repository.getCurrentDocuments(), 3);
   const changeYear = (next: string) => {
     if (next === 'ALL') {
       setYear('ALL');

@@ -12,7 +12,5 @@ export const currentUser = {
   assignedServerIds: ['asset-65', 'asset-66', 'asset-218']
 } as const;
 
-export const recentWikiQuestions = [
-  { id: 'WQ-001', question: '연차와 연장근무는 그룹웨어에서 어떻게 신청하나요?', askedAt: '2026-08-05T16:40:00+09:00', sourceDocumentIds: ['WORK-OVERTIME-2026-2.0'] },
-  { id: 'WQ-002', question: '전사 자산과 장비 현황 조사 기준을 알려주세요.', askedAt: '2026-08-04T10:15:00+09:00', sourceDocumentIds: ['INFRA-ASSET-AUDIT-2026-2.0'] }
-];
+// 실제 질의 이력 API가 연결되기 전에는 존재하지 않는 문서 ID를 만들지 않는다.
+export const recentWikiQuestions: Array<{ id: string; question: string; askedAt: string; sourceDocumentIds: string[] }> = [];

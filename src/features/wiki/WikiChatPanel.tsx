@@ -13,11 +13,11 @@ interface ChatMessage {
 }
 
 const suggestedQuestions = [
-  '법인카드 사용 후 증빙은 어떻게 해?',
-  '신규 입사자는 어떤 교육을 받아?',
-  '장비를 밖으로 가져가려면 어떻게 해?',
-  '출장비 정산 절차 알려줘',
-  '인수인계 문서는 어떻게 작성해?'
+  '주4.5일제 운영정책 변경 내용을 알려줘',
+  '전사 자산 및 장비 현황 조사는 어떻게 진행해?',
+  '초과근로와 대체휴가는 어떻게 신청해?',
+  'AI 도구 지원 관련 공지를 찾아줘',
+  '다우오피스 캘린더 일정 등록 기준을 알려줘'
 ];
 
 function toHistory(messages: ChatMessage[]): WikiChatHistoryMessage[] {

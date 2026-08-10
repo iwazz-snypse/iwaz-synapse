@@ -7,6 +7,9 @@ import {
   type WikiChatProviderInput
 } from '../src/features/wiki/wikiChatEngine.js';
 import type { WikiChatHistoryMessage } from '../src/features/wiki/types.js';
+import type { WikiDatasetIndex, WikiDocumentContent, WikiSearchIndex } from '../src/features/wiki/types.js';
+import { initializeWikiRepository, wikiRepository } from '../src/features/wiki/wikiRepository.js';
+import { fetchWikiRailwayResource } from './_wikiRailway.js';
 
 export const maxDuration = 60;
 
@@ -74,10 +77,26 @@ function json(data: unknown, status = 200) {
   });
 }
 
+async function ensureWikiData(request: Request) {
+  if (wikiRepository.getAllDocuments().length) return;
+  const responses = await Promise.all([
+    fetchWikiRailwayResource('index', request.signal),
+    fetchWikiRailwayResource('documentContents', request.signal),
+    fetchWikiRailwayResource('searchIndex', request.signal)
+  ]);
+  const [index, contents, searchIndex] = await Promise.all(responses.map((response) => response.json())) as [
+    WikiDatasetIndex,
+    Record<string, WikiDocumentContent>,
+    WikiSearchIndex
+  ];
+  initializeWikiRepository(index, contents, searchIndex);
+}
+
 export default {
   async fetch(request: Request) {
     if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
     try {
+      await ensureWikiData(request);
       const body = await request.json() as { question?: unknown; history?: unknown };
       if (typeof body.question !== 'string' || !body.question.trim() || body.question.length > 500) {
         return json({ error: '질문은 1~500자로 입력해 주세요.' }, 400);

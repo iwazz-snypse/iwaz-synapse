@@ -110,7 +110,8 @@ describe('IWaz Synapse', () => {
     expect(await screen.findByRole('heading', { name: '연차·연장근무 그룹웨어 신청 방법' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '1. 주요 내용' })).toBeInTheDocument();
     expect(screen.getAllByText(/다우오피스 연차신청방법 안내/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: '공지 원문 열기' })).toHaveAttribute('href', expect.stringContaining('/wiki-data/2026/'));
+    expect(screen.getByText(/외부 승인 저장소에 보관/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /원문 열기/ })).not.toBeInTheDocument();
     wiki.unmount();
     render(<MemoryRouter initialEntries={['/developer-support/errors/1']}><App/></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'React useEffect에서 API가 두 번 호출되는 문제' })).toBeInTheDocument();
@@ -149,13 +150,13 @@ describe('IWaz Synapse', () => {
     render(<MemoryRouter initialEntries={['/wiki']}><App/></MemoryRouter>);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['위키', '챗봇']);
     expect(await screen.findByRole('heading', { name: '업무 지식을 한 번에 찾으세요.' })).toBeInTheDocument();
-    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '사내 공지', '사내 규정', '경영지원', '인프라·장비', '신입사원 안내', '업무 매뉴얼']);
+    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '인사·노무', '장비·인프라', '업무 가이드', 'IT·보안']);
     expect(screen.getByRole('heading', { name: '주요 위키' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '최신 개정' })).toBeInTheDocument();
     const departmentFilter = screen.getByRole('combobox', { name: '위키 부서 필터' });
     expect(departmentFilter).toHaveValue('전체 부서');
-    await user.selectOptions(departmentFilter, '인재운영팀');
-    expect(screen.getByText(/검색 결과 6건/)).toBeInTheDocument();
+    await user.selectOptions(departmentFilter, '인사운영');
+    expect(screen.getByText(/검색 결과 3건/)).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: '위키 연도 필터' }), '2025');
     expect(screen.getByRole('combobox', { name: '위키 문서 범위' })).toHaveValue('all');
     expect(screen.getByText(/2025년 문서/)).toBeInTheDocument();
