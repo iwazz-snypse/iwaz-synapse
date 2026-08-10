@@ -5,7 +5,7 @@ import { MetricCard, Modal, PageHeader, ProgressBar, SearchInput, SectionCard, S
 import { InfrastructurePage } from '../features/infrastructure/InfrastructurePage';
 import { useWikiData } from '../features/wiki/WikiDataProvider';
 import { WikiChatPanel } from '../features/wiki/WikiChatPanel';
-import { filterWikiDocuments, selectDocumentsForYear, selectRecentDocuments } from '../features/wiki/wikiSelectors';
+import { compactPageItems, filterWikiDocuments, paginateWikiDocuments, selectDocumentsForYear, selectRecentDocuments, sortWikiDocuments } from '../features/wiki/wikiSelectors';
 import { WorkspacePage } from '../features/workspace/WorkspacePage';
 import { developmentSupportPosts } from '../mocks/developerKnowledge.mock';
 import { useAppData } from '../providers/AppDataProvider';
@@ -18,7 +18,12 @@ function useView(defaultView: string, allowed: readonly string[]) {
   const [params, setParams] = useSearchParams();
   const requested = params.get('view');
   const view = requested && allowed.includes(requested) ? requested : defaultView;
-  return [view, (next: string) => setParams({ view: next })] as const;
+  return [view, (next: string) => {
+    const updated = new URLSearchParams(params);
+    if (next === defaultView) updated.delete('view');
+    else updated.set('view', next);
+    setParams(updated);
+  }] as const;
 }
 
 function EmptyPanel({ title, description }: { title: string; description: string }) {
@@ -45,45 +50,64 @@ export function InfrastructurePageV2() { return <InfrastructurePage/>; }
 const wikiViews = ['documents', 'chat'] as const;
 export function WikiPageV2() {
   const [view, setView] = useView('documents', wikiViews);
+  const [params, setParams] = useSearchParams();
   const { repository, status, error, retry } = useWikiData();
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('전체');
-  const [department, setDepartment] = useState('전체 부서');
-  const [year, setYear] = useState<'ALL' | number>('ALL');
-  const [scope, setScope] = useState<'current' | 'all'>('current');
+  const query = params.get('q') ?? '';
+  const category = params.get('category') ?? '전체';
+  const department = params.get('department') ?? '전체 부서';
+  const requestedYear = Number(params.get('year'));
+  const year: 'ALL' | number = Number.isInteger(requestedYear) && requestedYear > 0 ? requestedYear : 'ALL';
+  const scope: 'current' | 'all' = params.get('scope') === 'all' || year !== 'ALL' ? 'all' : 'current';
+  const audience = params.get('audience') === 'NEW_HIRE' ? 'NEW_HIRE' as const : undefined;
+  const requestedPage = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const updateFilters = (changes: Record<string, string | undefined>, resetPage = true) => {
+    const updated = new URLSearchParams(params);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (!value) updated.delete(key);
+      else updated.set(key, value);
+    });
+    if (resetPage) updated.delete('page');
+    setParams(updated);
+  };
   const allDocuments = repository.getAllDocuments();
   const departments = [...new Set(allDocuments.map((doc) => doc.department))].sort();
   const sourceDocuments = year === 'ALL'
     ? (scope === 'current' ? repository.getCurrentDocuments() : allDocuments)
     : selectDocumentsForYear(allDocuments, year).filter((document) => scope === 'all' || document.status === 'CURRENT');
-  const filtered = filterWikiDocuments(sourceDocuments, { query, category, department });
+  const filtered = sortWikiDocuments(filterWikiDocuments(sourceDocuments, { query, category, department, audience }), audience);
+  const pagination = paginateWikiDocuments(filtered, requestedPage);
+  const pageItems = compactPageItems(pagination.currentPage, pagination.totalPages);
   const latestDocuments = selectRecentDocuments(repository.getCurrentDocuments());
   const featuredDocuments = selectRecentDocuments(repository.getCurrentDocuments(), 3);
   const changeYear = (next: string) => {
     if (next === 'ALL') {
-      setYear('ALL');
-      setScope('current');
+      updateFilters({ year: undefined, scope: undefined });
     } else {
-      setYear(Number(next));
-      setScope('all');
+      updateFilters({ year: next, scope: 'all' });
     }
   };
+  const changeCategory = (next: string) => {
+    if (next === '신입사원 안내') updateFilters({ category: undefined, audience: 'NEW_HIRE' });
+    else updateFilters({ category: next === '전체' ? undefined : next, audience: undefined });
+  };
+  const changePage = (nextPage: number) => updateFilters({ page: nextPage > 1 ? String(nextPage) : undefined }, false);
   return <>
     <PageHeader eyebrow="사내 지식" title="사내 위키" description="업무에 필요한 공지, 규정과 매뉴얼을 검색하고 근거와 함께 확인합니다."/>
     <Tabs items={['위키', '챗봇']} value={view === 'documents' ? '위키' : '챗봇'} onChange={(label) => setView(label === '위키' ? 'documents' : 'chat')}/>
     {view === 'documents' ? status === 'loading' ? <SectionCard><div className="operational-empty"><BookOpenText/><h3>위키 데이터를 불러오는 중입니다</h3><p>문서 목록과 버전 정보를 준비하고 있습니다.</p></div></SectionCard> : status === 'error' ? <SectionCard><div className="operational-empty"><AlertTriangle/><h3>{error}</h3><p>잠시 후 다시 시도해 주세요.</p><button className="button button--primary" onClick={retry}>다시 시도</button></div></SectionCard> : <>
       <SectionCard className="wiki-search-hero">
         <div><p className="eyebrow">CONNECTED KNOWLEDGE</p><h2>업무 지식을 한 번에 찾으세요.</h2><p>제목, 부서, 키워드와 요약을 검색하고 최신 적용 버전을 확인할 수 있습니다.</p></div>
-        <SearchInput value={query} onChange={setQuery} placeholder="제목 · 부서 · 키워드 · 요약 검색"/>
+        <SearchInput value={query} onChange={(next) => updateFilters({ q: next || undefined })} placeholder="제목 · 부서 · 키워드 · 요약 검색"/>
       </SectionCard>
       <div className="wiki-explorer-bar">
-        <div className="category-pills" aria-label="위키 카테고리">{['전체', ...repository.categories].map((item) => <button type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        <div className="wiki-filter-selects"><select value={year} onChange={(event) => changeYear(event.target.value)} aria-label="위키 연도 필터"><option value="ALL">전체 연도</option>{repository.years.map((item) => <option key={item} value={item}>{item}년</option>)}</select><select value={scope} onChange={(event) => setScope(event.target.value as 'current' | 'all')} aria-label="위키 문서 범위"><option value="current">현재 적용</option><option value="all">전체 문서</option></select><select value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="위키 부서 필터"><option>전체 부서</option>{departments.map((item) => <option key={item}>{item}</option>)}</select></div>
+        <div className="category-pills" aria-label="위키 분류">{['전체', ...repository.categories, '신입사원 안내'].map((item) => { const active = item === '신입사원 안내' ? audience === 'NEW_HIRE' : !audience && category === item; return <button type="button" className={active ? 'is-active' : ''} aria-pressed={active} key={item} onClick={() => changeCategory(item)}>{item}</button>; })}</div>
+        <div className="wiki-filter-selects"><select value={year} onChange={(event) => changeYear(event.target.value)} aria-label="위키 연도 필터"><option value="ALL">전체 연도</option>{repository.years.map((item) => <option key={item} value={item}>{item}년</option>)}</select><select value={scope} onChange={(event) => updateFilters({ scope: event.target.value === 'all' ? 'all' : undefined })} aria-label="위키 문서 범위"><option value="current">현재 적용</option><option value="all">전체 문서</option></select><select value={department} onChange={(event) => updateFilters({ department: event.target.value === '전체 부서' ? undefined : event.target.value })} aria-label="위키 부서 필터"><option>전체 부서</option>{departments.map((item) => <option key={item}>{item}</option>)}</select></div>
       </div>
       <div className="wiki-layout">
-        <SectionCard title="위키 문서" description={`검색 결과 ${filtered.length}건 · ${scope === 'current' ? '현재 적용 문서' : year === 'ALL' ? '전체 문서' : `${year}년 문서`}`}>
-          <div className="document-list">{filtered.map((doc) => <Link key={doc.documentId} to={`/wiki/documents/${doc.documentId}`}><span className="document-icon"><FileText/></span><span><span className="document-meta"><StatusBadge tone={doc.status === 'CURRENT' ? 'normal' : 'info'}>{doc.category}</StatusBadge>v{doc.version} · {doc.status === 'CURRENT' ? '현재' : '이전 버전'} · 게시 {doc.publishedAt}</span><strong>{doc.title}</strong><p>{doc.summary}</p><em>{doc.department} · 시행 {doc.effectiveAt}</em></span><ArrowRight/></Link>)}</div>
+        <SectionCard title="위키 문서" description={`검색 결과 ${filtered.length}건${filtered.length > 10 ? ` · ${pagination.rangeStart}-${pagination.rangeEnd} 표시` : ''} · ${scope === 'current' ? '현재 적용 문서' : year === 'ALL' ? '전체 문서' : `${year}년 문서`}`}>
+          <div className="document-list">{pagination.items.map((doc) => <Link key={doc.documentId} to={`/wiki/documents/${doc.documentId}`}><span className="document-icon"><FileText/></span><span><span className="document-meta"><StatusBadge tone={doc.status === 'CURRENT' ? 'normal' : 'info'}>{doc.category}</StatusBadge>{doc.audiences.includes('NEW_HIRE') && <StatusBadge tone="info">신입사원 안내</StatusBadge>}v{doc.version} · {doc.status === 'CURRENT' ? '현재' : '이전 버전'} · 게시 {doc.publishedAt}</span><strong>{doc.title}</strong><p>{doc.summary}</p><em>{doc.department} · 시행 {doc.effectiveAt}</em></span><ArrowRight/></Link>)}</div>
           {!filtered.length && <EmptyPanel title="검색 결과가 없습니다" description="검색어나 부서·카테고리 필터를 변경해 보세요."/>}
+          {pagination.totalPages > 1 && <nav className="wiki-pagination" aria-label="위키 문서 페이지"><button type="button" onClick={() => changePage(pagination.currentPage - 1)} disabled={pagination.currentPage === 1} aria-label="이전 페이지"><ChevronLeft/></button>{pageItems.map((item, index) => item === 'ellipsis' ? <span className="wiki-pagination__ellipsis" key={`ellipsis-${index}`}>…</span> : <button type="button" className={item === pagination.currentPage ? 'is-active' : ''} aria-current={item === pagination.currentPage ? 'page' : undefined} onClick={() => changePage(item)} key={item}>{item}</button>)}<button type="button" onClick={() => changePage(pagination.currentPage + 1)} disabled={pagination.currentPage === pagination.totalPages} aria-label="다음 페이지"><ChevronRight/></button></nav>}
         </SectionCard>
         <aside className="wiki-sidebar">
           <SectionCard title="주요 위키"><div className="mini-list">{featuredDocuments.map((doc) => <Link key={doc.documentId} to={`/wiki/documents/${doc.documentId}`}><strong>{doc.title}</strong><small>{doc.category} · v{doc.version}</small></Link>)}</div></SectionCard>

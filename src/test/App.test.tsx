@@ -150,9 +150,13 @@ describe('IWaz Synapse', () => {
     render(<MemoryRouter initialEntries={['/wiki']}><App/></MemoryRouter>);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['위키', '챗봇']);
     expect(await screen.findByRole('heading', { name: '업무 지식을 한 번에 찾으세요.' })).toBeInTheDocument();
-    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '인사·노무', '장비·인프라', '업무 가이드', 'IT·보안']);
+    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '인사·노무', '장비·인프라', '업무 가이드', 'IT·보안', '신입사원 안내']);
     expect(screen.getByRole('heading', { name: '주요 위키' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '최신 개정' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '신입사원 안내' }));
+    expect(screen.getByText(/검색 결과 3건/)).toBeInTheDocument();
+    expect(screen.getAllByText('신입사원 안내').length).toBeGreaterThan(1);
+    await user.click(screen.getByRole('button', { name: '전체' }));
     const departmentFilter = screen.getByRole('combobox', { name: '위키 부서 필터' });
     expect(departmentFilter).toHaveValue('전체 부서');
     await user.selectOptions(departmentFilter, '인사운영');

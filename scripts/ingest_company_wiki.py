@@ -37,6 +37,23 @@ CATEGORY_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("업무 가이드", ("가이드", "매뉴얼", "안내서", "신청 방법", "사용 방법", "작성법", "프로세스")),
     ("경영·협의", ("경영", "노사협의", "조직", "회의", "협의", "사업계획")),
 ]
+CATEGORY_ORDER = ["IT·보안", "경영·협의", "규정·제도", "복지·행사", "업무 가이드", "인사·노무", "장비·인프라", "전사 공지"]
+SUPPORTED_AUDIENCES = {"NEW_HIRE"}
+AUDIENCE_CRITERIA: dict[str, tuple[str, ...]] = {
+    "A_INITIAL_TARGET": ("신입", "신규 입사", "입사자", "온보딩", "입사 첫날", "입사 초기", "최초 사용", "초기 설정"),
+    "B_BASIC_SYSTEM": ("그룹웨어", "다우오피스", "계정", "사내 시스템", "캘린더", "nas", "메신저", "outlook", "프린터", "화상회의"),
+    "C_WORK_RULE": ("근무시간", "출퇴근", "연차", "반차", "초과근로", "연장근무", "휴가", "근태", "외근", "출장", "근무제"),
+    "D_SECURITY_ASSET": ("계정 보안", "비밀번호", "정보보호", "정보유출", "dlp", "자산", "장비 반출", "개인정보", "보안 준수", "업무용 pc"),
+    "E_REQUIRED_SETUP": ("법정의무교육", "필수 교육", "기본 교육", "사내 교육", "계정 설정", "장비 설정", "설치 안내", "사용방법"),
+    "F_BASIC_ADMIN": ("급여", "증명서", "복리후생", "복지제도", "행정 절차", "전자결재"),
+}
+AUDIENCE_EXCLUSIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("일회성 행사", ("회식", "워크샵 일정", "워크숍 일정", "명절 선물", "봉사 참여", "벚꽃", "신년회", "휴무일", "샌드위치 휴일")),
+    ("개별 인사 또는 경조", ("인사발령", "부고알림")),
+    ("설문·의견 수렴", ("설문조사", "의견 수렴", "물어보살")),
+    ("일시적 장애·점검", ("사용 중지", "도로 통제", "긴급 점검", "장애 공지")),
+    ("전문 개발 도구", ("claude code 토큰", "개발 도구 토큰")),
+)
 TOPIC_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("LEGAL-TRAINING", ("법정의무교육",)),
     ("PERSONNEL", ("인사발령", "인사 공지")),
@@ -44,8 +61,8 @@ TOPIC_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("HOLIDAY", ("휴무", "공휴일", "대체휴일")),
     ("OVERTIME", ("연장근로", "시간외", "야근")),
     ("WORKWEEK", ("주 4.5", "근무제", "근무시간")),
+    ("ASSET", ("자산조사", "장비조사", "자산 실사", "장비 현황 관리")),
     ("NAS", ("nas",)),
-    ("ASSET", ("자산조사", "장비조사", "자산 실사")),
     ("ATTENDANCE", ("근태", "출퇴근")),
     ("LABOR-COUNCIL", ("노사협의",)),
 ]
@@ -147,7 +164,38 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Read an external company-board export and create a browser-safe wiki index.")
     parser.add_argument("--source", type=Path, help="External board export directory (or IWAZ_WIKI_SOURCE_DIR).")
     parser.add_argument("--output", type=Path, default=Path("public/wiki-data"), help="Generated index directory.")
+    parser.add_argument("--audience-overrides", type=Path, default=Path("config/wiki/audience-overrides.json"), help="Manual audience decisions.")
     return parser.parse_args()
+
+
+def load_audience_overrides(path: Path) -> dict[str, dict[str, Any]]:
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    overrides = data.get("overrides", {})
+    if not isinstance(overrides, dict):
+        raise ValueError("audience overrides must contain an overrides object")
+    for document_id, decision in overrides.items():
+        audiences = decision.get("audiences", []) if isinstance(decision, dict) else None
+        priority = decision.get("onboardingPriority") if isinstance(decision, dict) else None
+        if not isinstance(audiences, list) or any(value not in SUPPORTED_AUDIENCES for value in audiences):
+            raise ValueError(f"unsupported audience override: {document_id}")
+        if priority is not None and priority not in {1, 2, 3}:
+            raise ValueError(f"invalid onboarding priority: {document_id}")
+    return overrides
+
+
+def analyze_new_hire_candidate(title: str, body: str, attachment_names: list[str], attachment_text: str) -> dict[str, Any]:
+    haystack = re.sub(r"\s+", " ", f"{title}\n{body}\n{' '.join(attachment_names)}\n{attachment_text}").lower()
+    matched = [criterion for criterion, keywords in AUDIENCE_CRITERIA.items() if any(keyword in haystack for keyword in keywords)]
+    exclusions = [reason for reason, keywords in AUDIENCE_EXCLUSIONS if any(keyword in haystack for keyword in keywords)]
+    automatic = len(matched) >= 2 and not exclusions
+    return {
+        "matchedCriteria": matched,
+        "exclusionReasons": exclusions,
+        "automaticCandidate": automatic,
+        "needsAudienceReview": (len(matched) >= 2 and bool(exclusions)) or len(matched) == 1,
+    }
 
 
 def warn(message: str, warnings: list[str]) -> None:
@@ -299,8 +347,14 @@ def main() -> int:
     if output == source or source in output.parents:
         print("Output must not be inside the read-only source directory.", file=sys.stderr)
         return 2
+    try:
+        audience_overrides = load_audience_overrides(args.audience_overrides.resolve())
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        print(f"Audience overrides are invalid: {error}", file=sys.stderr)
+        return 2
     warnings: list[str] = []
     records: list[dict[str, Any]] = []
+    audience_candidates: list[dict[str, Any]] = []
     contents: dict[str, Any] = {}
     attachment_texts: dict[str, str] = {}
     html_paths = sorted(source.glob("*.html"))
@@ -353,12 +407,23 @@ def main() -> int:
                     searchable_attachment_text.append(f"[첨부파일: {attachment_path.name}]\n{extraction.text}")
         source_hash = hashlib.sha256(html_path.read_bytes()).hexdigest()
         summary = next((block for block in parser.blocks if len(block) >= 20), parser.blocks[0] if parser.blocks else title)[:220]
+        audience_analysis = analyze_new_hire_candidate(
+            title,
+            body,
+            [attachment["name"] for attachment in attachments],
+            "\n\n".join(searchable_attachment_text),
+        )
+        manual_decision = audience_overrides.get(document_id)
+        audiences = list(manual_decision["audiences"]) if manual_decision is not None else (["NEW_HIRE"] if audience_analysis["automaticCandidate"] else [])
+        onboarding_priority = manual_decision.get("onboardingPriority") if manual_decision is not None else (max(1, 5 - len(audience_analysis["matchedCriteria"])) if audiences else None)
         record = {
             "documentId": document_id,
             "sourcePostId": fields["post_id"],
             "versionGroupId": topic_id(title, fields["post_id"]),
             "title": title,
             "category": category,
+            "audiences": audiences,
+            **({"onboardingPriority": onboarding_priority} if onboarding_priority is not None else {}),
             "year": int(published_at[:4]),
             "version": "1.0",
             "status": "CURRENT",
@@ -379,6 +444,15 @@ def main() -> int:
             "sourceProvenance": "승인된 전사 게시판 내보내기",
         }
         records.append(record)
+        audience_candidates.append({
+            "documentId": document_id,
+            "title": title,
+            "category": category,
+            **audience_analysis,
+            "manualOverride": manual_decision is not None,
+            "finalAudiences": audiences,
+            **({"onboardingPriority": onboarding_priority} if onboarding_priority is not None else {}),
+        })
         contents[document_id] = make_sections(parser.blocks)
         attachment_texts[document_id] = "\n\n".join(searchable_attachment_text)
 
@@ -413,7 +487,8 @@ def main() -> int:
         for index, content in enumerate(chunks(full_text)):
             search_chunks.append({
                 "chunkId": f"{record['documentId']}-CHUNK-{index + 1:03d}",
-                **{key: record[key] for key in ("documentId", "versionGroupId", "title", "category", "version", "status", "department", "year", "publishedAt", "effectiveAt", "keywords")},
+                **{key: record[key] for key in ("documentId", "versionGroupId", "title", "category", "audiences", "version", "status", "department", "year", "publishedAt", "effectiveAt", "keywords")},
+                **({"onboardingPriority": record["onboardingPriority"]} if "onboardingPriority" in record else {}),
                 "chunkIndex": index,
                 "content": content,
             })
@@ -427,9 +502,18 @@ def main() -> int:
         "sourceKind": "external-company-board-export",
     }
     output.mkdir(parents=True, exist_ok=True)
-    (output / "index.json").write_text(json.dumps({"dataset": dataset, "categories": sorted({record["category"] for record in records}), "versionGroups": version_groups, "documents": records}, ensure_ascii=False, indent=2), encoding="utf-8")
+    present_categories = {record["category"] for record in records}
+    categories = [category for category in CATEGORY_ORDER if category in present_categories]
+    (output / "index.json").write_text(json.dumps({"dataset": dataset, "categories": categories, "versionGroups": version_groups, "documents": records}, ensure_ascii=False, indent=2), encoding="utf-8")
     (output / "documentContents.json").write_text(json.dumps(contents, ensure_ascii=False, indent=2), encoding="utf-8")
     (output / "searchIndex.json").write_text(json.dumps({"generatedAt": generated_at, "documentCount": len(records), "chunkCount": len(search_chunks), "chunks": search_chunks}, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output / "audience-candidates.json").write_text(json.dumps({
+        "generatedAt": generated_at,
+        "documentCount": len(records),
+        "automaticCandidateCount": sum(item["automaticCandidate"] for item in audience_candidates),
+        "finalNewHireCount": sum("NEW_HIRE" in item["finalAudiences"] for item in audience_candidates),
+        "documents": audience_candidates,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
     report = {
         "generatedAt": generated_at,
         "sourceDirectoryConfigured": True,
@@ -437,6 +521,8 @@ def main() -> int:
         "indexedDocuments": len(records),
         "attachmentCount": sum(len(record["attachments"]) for record in records),
         "searchableAttachmentCount": sum(attachment["searchable"] for record in records for attachment in record["attachments"]),
+        "newHireDocumentCount": sum("NEW_HIRE" in record["audiences"] for record in records),
+        "manualAudienceOverrideCount": sum(item["manualOverride"] for item in audience_candidates),
         "warnings": warnings,
     }
     (output / "ingestion-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

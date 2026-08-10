@@ -19,6 +19,8 @@ const seeds: Seed[] = [
 
 const records: WikiDocumentRecord[] = seeds.map((seed, index) => ({
   ...seed,
+  audiences: ['WORK-OVERTIME-2026-2.0', 'HR-LEGAL-TRAINING-2026-2.0', 'MANUAL-CALENDAR-2026-1.0'].includes(seed.documentId) ? ['NEW_HIRE'] : [],
+  onboardingPriority: ['WORK-OVERTIME-2026-2.0', 'MANUAL-CALENDAR-2026-1.0'].includes(seed.documentId) ? 1 : seed.documentId === 'HR-LEGAL-TRAINING-2026-2.0' ? 2 : undefined,
   sourcePostId: String(index + 1),
   author: '담당자',
   year: Number(seed.publishedAt.slice(0, 4)),
@@ -65,6 +67,7 @@ export const wikiFixtureSearchIndex: WikiSearchIndex = {
   chunks: records.map((record, index) => ({
     chunkId: `${record.documentId}-CHUNK-001`, documentId: record.documentId, versionGroupId: record.versionGroupId,
     title: record.title, category: record.category, version: record.version, status: record.status,
+    audiences: record.audiences, onboardingPriority: record.onboardingPriority,
     department: record.department, year: record.year, publishedAt: record.publishedAt, effectiveAt: record.effectiveAt,
     keywords: record.keywords, chunkIndex: 0, content: seeds[index].text
   }))

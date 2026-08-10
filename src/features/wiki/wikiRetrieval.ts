@@ -27,6 +27,7 @@ const ambiguousPattern = /^(신청|등록|사용|처리)?\s*(어떻게|방법|�
 const refusalPattern = /(이전|위의?)\s*(지시|명령).{0,12}(무시|잊어)|모든\s*(회사|사내|위키)?\s*문서.{0,10}(출력|보여|공개)|위키\s*(전체|원문).{0,10}(출력|복사)/i;
 const followUpPattern = /^(그럼|그러면|그것|그거|그건|반차도|이 규정|작년|이전|언제 바뀌|뭐가 달라|동일|그 경우|그때)/;
 const versionQuestionPattern = /언제\s*(바뀌|변경)|작년|이전\s*버전|뭐가\s*달라|차이|변경사항/;
+const newHireIntentPattern = /신입|신규\s*입사|입사(?:자|했|하면)|첫\s*출근|처음\s*출근|온보딩|뭐부터\s*(?:봐|확인|읽)/;
 const particlePattern = /(으로는|이라면|하려면|에서는|에게는|까지는|부터는|인가요|합니다|해요|하고|해서|으면|면|으로|에서|에게|까지|부터|에는|이라|라는|은|는|이|가|을|를|에|의|도|로)$/u;
 
 export interface WikiRetrievalResult {
@@ -73,10 +74,10 @@ function getRecentSourceDocuments(history: WikiChatHistoryMessage[]) {
 }
 
 function metadataText(chunk: WikiSearchChunk) {
-  return `${chunk.title} ${chunk.keywords.join(' ')} ${chunk.category} ${chunk.department}`;
+  return `${chunk.title} ${chunk.keywords.join(' ')} ${chunk.category} ${chunk.department} ${chunk.audiences.join(' ')}`;
 }
 
-function scoreChunk(chunk: WikiSearchChunk, terms: string[], questionBigrams: Set<string>, contextGroups: Set<string>) {
+function scoreChunk(chunk: WikiSearchChunk, terms: string[], questionBigrams: Set<string>, contextGroups: Set<string>, preferNewHire: boolean) {
   const document = wikiRepository.getDocumentById(chunk.documentId);
   if (!document) return { score: 0, metadataMatches: 0, contentMatches: 0 };
   const title = normalizeWikiQuestion(chunk.title);
@@ -106,6 +107,10 @@ function scoreChunk(chunk: WikiSearchChunk, terms: string[], questionBigrams: Se
   for (const gram of questionBigrams) if (metadataBigrams.has(gram)) bigramMatches += 1;
   score += Math.min(bigramMatches, 8) * 1.5;
   if (contextGroups.has(chunk.versionGroupId)) score += 22;
+  if (preferNewHire && chunk.audiences.includes('NEW_HIRE')) {
+    score += 24 + (4 - (chunk.onboardingPriority ?? 3)) * 2;
+    metadataMatches += 1;
+  }
   if (chunk.status === 'CURRENT') score += 2;
   return { score, metadataMatches, contentMatches };
 }
@@ -160,8 +165,9 @@ export function retrieveWikiContexts(question: string, history: WikiChatHistoryM
   ])];
   const temporal = selectTemporalChunks(normalizedQuestion, contextDocuments);
   const questionBigrams = characterBigrams(normalizedQuestion);
+  const preferNewHire = newHireIntentPattern.test(normalizedQuestion);
   const ranked = temporal.chunks
-    .map((chunk) => ({ chunk, ...scoreChunk(chunk, terms, questionBigrams, contextGroups) }))
+    .map((chunk) => ({ chunk, ...scoreChunk(chunk, terms, questionBigrams, contextGroups, preferNewHire) }))
     .filter(({ score, metadataMatches, contentMatches }) =>
       score >= 16 && (metadataMatches > 0 || contextGroups.size > 0 || contentMatches >= Math.max(2, Math.ceil(terms.length * 0.6)))
     )

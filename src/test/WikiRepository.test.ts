@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wikiRepository } from '../features/wiki/wikiRepository';
-import { filterWikiDocuments, selectDocumentsForYear } from '../features/wiki/wikiSelectors';
+import { compactPageItems, filterWikiDocuments, paginateWikiDocuments, selectDocumentsForYear, sortWikiDocuments } from '../features/wiki/wikiSelectors';
 
 describe('wiki repository', () => {
   it('uses the external-board index and valid version relationships', () => {
@@ -21,6 +21,29 @@ describe('wiki repository', () => {
     expect(filterWikiDocuments(documents, { query: '주 4.5일제', category: '인사·노무', department: '인사운영' }).map((document) => document.documentId)).toEqual(['RULE-WORKWEEK-2026-1.0']);
     expect(filterWikiDocuments(wikiRepository.getCurrentDocuments(), { query: '법정의무교육', category: '인사·노무', department: '전체 부서' }).map((document) => document.documentId)).toEqual(['HR-LEGAL-TRAINING-2026-2.0']);
     expect(wikiRepository.searchDocuments('  장비  ').some((document) => document.documentId === 'INFRA-ASSET-AUDIT-2026-2.0')).toBe(true);
+  });
+
+  it('treats new-hire guidance as an audience filter and paginates after sorting', () => {
+    const newHireDocuments = filterWikiDocuments(wikiRepository.getCurrentDocuments(), {
+      query: '', category: '전체', department: '전체 부서', audience: 'NEW_HIRE'
+    });
+    expect(newHireDocuments.map((document) => document.documentId)).toEqual(expect.arrayContaining([
+      'WORK-OVERTIME-2026-2.0', 'HR-LEGAL-TRAINING-2026-2.0', 'MANUAL-CALENDAR-2026-1.0'
+    ]));
+    expect(newHireDocuments.every((document) => document.audiences.includes('NEW_HIRE'))).toBe(true);
+
+    const expanded = Array.from({ length: 23 }, (_, index) => ({
+      ...wikiRepository.getCurrentDocuments()[index % 7],
+      documentId: `PAGE-${String(index + 1).padStart(2, '0')}`,
+      publishedAt: `2026-07-${String(index + 1).padStart(2, '0')}`
+    }));
+    const sorted = sortWikiDocuments(expanded);
+    const page = paginateWikiDocuments(sorted, 2);
+    expect(page.items).toHaveLength(10);
+    expect(page.rangeStart).toBe(11);
+    expect(page.rangeEnd).toBe(20);
+    expect(page.totalPages).toBe(3);
+    expect(compactPageItems(5, 12)).toEqual([1, 'ellipsis', 4, 5, 6, 'ellipsis', 12]);
   });
 
   it('returns ordered versions and safe external source references', () => {

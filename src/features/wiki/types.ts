@@ -1,4 +1,5 @@
 export type WikiDocumentStatus = 'CURRENT' | 'SUPERSEDED';
+export type WikiAudience = 'NEW_HIRE';
 
 export interface WikiDatasetInfo {
   name: string;
@@ -26,6 +27,8 @@ export interface WikiDocumentRecord {
   versionGroupId: string;
   title: string;
   category: string;
+  audiences: WikiAudience[];
+  onboardingPriority?: 1 | 2 | 3;
   year: number;
   version: string;
   status: WikiDocumentStatus;
@@ -93,6 +96,8 @@ export interface WikiSearchChunk {
   versionGroupId: string;
   title: string;
   category: string;
+  audiences: WikiAudience[];
+  onboardingPriority?: 1 | 2 | 3;
   version: string;
   status: WikiDocumentStatus;
   department: string;

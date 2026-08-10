@@ -35,9 +35,13 @@ export function initializeWikiRepository(
   nextSearchIndex: WikiSearchIndex
 ) {
   index = nextIndex;
-  searchIndex = nextSearchIndex;
+  searchIndex = {
+    ...nextSearchIndex,
+    chunks: nextSearchIndex.chunks.map((chunk) => ({ ...chunk, audiences: chunk.audiences ?? [] }))
+  };
   documents = index.documents.map((document) => ({
     ...document,
+    audiences: document.audiences ?? [],
     content: documentContents[document.documentId] ?? { sections: [] }
   }));
   documentById = new Map(documents.map((document) => [document.documentId, document]));
@@ -56,6 +60,7 @@ function validateIndex() {
     if (ids.has(document.documentId)) errors.push(`중복 문서 ID: ${document.documentId}`);
     ids.add(document.documentId);
     if (!categories.has(document.category)) errors.push(`등록되지 않은 카테고리: ${document.documentId}`);
+    if (document.audiences.some((audience) => audience !== 'NEW_HIRE')) errors.push(`지원하지 않는 대상자 분류: ${document.documentId}`);
     if (document.supersedesId && !documentById.has(document.supersedesId)) errors.push(`직전 버전 누락: ${document.documentId}`);
     if (!document.sourceHtmlPath) errors.push(`원본 참조 경로 누락: ${document.documentId}`);
     if (!document.content.sections.length) errors.push(`문서 본문 누락: ${document.documentId}`);

@@ -364,6 +364,13 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .wiki-filter-selects select:last-child { min-width: 160px; }
 .document-meta { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 11px; }
 .document-list > a > svg { width: 18px; color: var(--text-muted); }
+.wiki-pagination { padding-top: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.wiki-pagination button { min-width: 34px; height: 34px; padding: 0 8px; display: grid; place-items: center; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.wiki-pagination button svg { width: 16px; height: 16px; }
+.wiki-pagination button:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--brand-primary); }
+.wiki-pagination button.is-active { border-color: var(--brand-primary); background: var(--brand-primary); color: white; }
+.wiki-pagination button:disabled { opacity: .4; cursor: not-allowed; }
+.wiki-pagination__ellipsis { min-width: 22px; color: var(--text-muted); text-align: center; }
 .wiki-content-sections { display: grid; gap: 34px; }
 .wiki-content-sections > section:not(:first-child) { padding-top: 28px; border-top: 1px solid var(--border-color); }
 .wiki-content-sections h2 { margin: 0 0 16px; padding: 0; border: 0; }

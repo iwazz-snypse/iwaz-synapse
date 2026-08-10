@@ -32,10 +32,12 @@ class CompanyWikiIngestionTest(unittest.TestCase):
             executable.write_bytes(b"this file must never be executed")
             archive = attachments / "참고자료.zip"
             archive.write_bytes(b"not opened recursively")
+            overrides = root / "audience-overrides.json"
+            overrides.write_text(json.dumps({"overrides": {"POST-123": {"audiences": ["NEW_HIRE"], "onboardingPriority": 2}}}, ensure_ascii=False), encoding="utf-8")
             before = {path.relative_to(source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in source.rglob("*") if path.is_file()}
 
             result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output)],
+                [sys.executable, str(SCRIPT), "--source", str(source), "--output", str(output), "--audience-overrides", str(overrides)],
                 check=False, capture_output=True, text=True, timeout=30,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -43,12 +45,17 @@ class CompanyWikiIngestionTest(unittest.TestCase):
             document = index["documents"][0]
             self.assertEqual(document["title"], "전사 장비 점검 안내")
             self.assertEqual(document["author"], "홍길동")
+            self.assertEqual(document["audiences"], ["NEW_HIRE"])
+            self.assertEqual(document["onboardingPriority"], 2)
             self.assertFalse(Path(document["sourceHtmlPath"]).is_absolute())
             statuses = {item["extension"]: item["textExtractionStatus"] for item in document["attachments"]}
             self.assertEqual(statuses, {"exe": "BLOCKED_SECURITY", "zip": "SKIPPED_ARCHIVE"})
             self.assertFalse(any(path.suffix in {".exe", ".zip", ".html"} for path in output.rglob("*")))
             after = {path.relative_to(source).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in source.rglob("*") if path.is_file()}
             self.assertEqual(before, after)
+            candidates = json.loads((output / "audience-candidates.json").read_text(encoding="utf-8"))
+            self.assertTrue(candidates["documents"][0]["manualOverride"])
+            self.assertEqual(candidates["documents"][0]["finalAudiences"], ["NEW_HIRE"])
 
     def test_filename_failure_warns_without_stopping_valid_documents(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

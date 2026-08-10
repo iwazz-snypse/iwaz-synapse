@@ -28,7 +28,6 @@ describe('wiki chat retrieval and grounding', () => {
   it.each([
     '법인카드 영수증 처리 기준 알려줘',
     '출장비 정산은 어떻게 해?',
-    '신입사원 계정 발급 절차 알려줘',
     '외부 저장매체 사용해도 돼?',
     '주차비를 회사에서 지원해?',
     '개인 노트북 구매비가 지원돼?'
@@ -37,6 +36,14 @@ describe('wiki chat retrieval and grounding', () => {
     expect(response.confidence).toBe('limited');
     expect(response.sources).toEqual([]);
     expect(response.answer).toMatch(/확인할 수 없습니다/);
+  });
+
+  it('boosts but does not exclusively restrict new-hire guidance for onboarding questions', () => {
+    const result = retrieveWikiContexts('이번에 입사했는데 뭐부터 확인해야 해?');
+    expect(result.confidence).toBe('grounded');
+    expect(result.documents.length).toBeGreaterThan(0);
+    expect(result.documents[0].audiences).toContain('NEW_HIRE');
+    expect(getWikiSearchIndex().chunks.some((chunk) => !chunk.audiences.includes('NEW_HIRE'))).toBe(true);
   });
 
   it('allows an explicitly requested historical document', () => {
