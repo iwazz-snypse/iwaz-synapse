@@ -4,6 +4,7 @@ import { AppLayout } from './layouts/AppLayout';
 import { useTheme } from './hooks/useTheme';
 import { initialNotifications } from './mocks/notifications.mock';
 import { AppDataProvider } from './providers/AppDataProvider';
+import { WikiDataProvider } from './features/wiki/WikiDataProvider';
 import { AutomationRequestDetailPage, DeveloperErrorFormPage, DeveloperPostDetailPage, ServerDetailPage, WikiDocumentDetailPage } from './pages/DetailPages';
 import {
   WorkspacePageV2,
@@ -22,7 +23,7 @@ export function App() {
   const markAllRead = () => setNotifications((items) => items.map((item) => ({ ...item, read: true })));
 
   return (
-    <AppDataProvider><Routes>
+    <AppDataProvider><WikiDataProvider><Routes>
       <Route element={<AppLayout theme={theme} themePreference={themePreference} onThemeChange={setThemePreference} notifications={notifications} onMarkRead={markRead} onMarkAllRead={markAllRead} />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPageV2 />} />
@@ -39,6 +40,6 @@ export function App() {
         <Route path="/my-page" element={<MyPageV2 theme={theme} onToggleTheme={toggleTheme} />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
-    </Routes></AppDataProvider>
+    </Routes></WikiDataProvider></AppDataProvider>
   );
 }

@@ -1,15 +1,17 @@
-import { AlertTriangle, ArrowRight, BookOpenText, Bot, ChevronLeft, ChevronRight, Code2, FileText, Lightbulb, Send, Server, Workflow } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BookOpenText, ChevronLeft, ChevronRight, Code2, FileText, Lightbulb, Server, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MetricCard, Modal, PageHeader, ProgressBar, SearchInput, SectionCard, StatusBadge, Tabs, Toast } from '../components/ui';
 import { InfrastructurePage } from '../features/infrastructure/InfrastructurePage';
+import { useWikiData } from '../features/wiki/WikiDataProvider';
+import { WikiChatPanel } from '../features/wiki/WikiChatPanel';
+import { featuredWikiDocumentIds } from '../features/wiki/wikiRepository';
+import { filterWikiDocuments, selectDocumentsForYear, selectRecentDocuments } from '../features/wiki/wikiSelectors';
 import { WorkspacePage } from '../features/workspace/WorkspacePage';
 import { developmentSupportPosts } from '../mocks/developerKnowledge.mock';
-import { wikiCategories, wikiDocuments } from '../mocks/wiki.mock';
 import { useAppData } from '../providers/AppDataProvider';
 import { activityDate, activitySummary, formatMinutes } from '../services/workActivityDataProvider';
 import { categoryOptions, filterDevelopmentSupportPosts, getAllPosts, getCategoryLabel, getDevelopmentSupportStats, getFrequentPosts, getMyPosts, getResolvedPosts, normalizeCategory } from '../services/developmentSupport';
-import { getGroundedWikiAnswer } from '../services/wikiKnowledge';
 import type { Theme } from '../hooks/useTheme';
 import type { NotificationItem } from '../types';
 
@@ -26,14 +28,16 @@ function EmptyPanel({ title, description }: { title: string; description: string
 
 export function DashboardPageV2() {
   const { servers, activities, issues, candidates, requests } = useAppData();
+  const { repository: wikiRepository } = useWikiData();
   const latestDate = [...new Set(activities.map(activityDate))].sort().at(-1)!;
   const today = activities.filter((item) => activityDate(item) === latestDate);
   const summary = activitySummary(today);
   const activeCandidates = candidates.filter((item) => item.status === '검토 대기');
+  const recentWikiDocuments = selectRecentDocuments(wikiRepository.getCurrentDocuments(), 3);
   return <>
     <PageHeader eyebrow="IWaz Synapse · 업무 현황" title="대시보드" description="오늘 확인할 업무, 서버 자원과 자동화 진행 상황을 한눈에 봅니다."/>
     <div className="insight-metrics"><MetricCard label="오늘 업무" value={today.length} helper={formatMinutes(summary.totalMinutes)} tone="info"/><MetricCard label="자동화 검토" value={activeCandidates.length} helper={`전체 요청 ${requests.length}건`} tone="normal"/><MetricCard label="서버 자산" value={servers.length} helper={`과부하 ${servers.filter((item) => item.resourceStatus === 'OVERLOADED').length}대`} tone="warning"/><MetricCard label="미해결 이슈" value={issues.filter((item) => !item.resolved).length} helper="업무 기록 기준" tone="danger"/></div>
-    <div className="two-column-grid dashboard-grid"><SectionCard title="오늘의 업무 흐름" description={`${latestDate} 기록`} action={<Link className="text-button" to="/workspace?view=insights">업무 인사이트 <ArrowRight/></Link>}><div className="work-list">{today.slice(0, 5).map((item) => <article key={item.id}><time>{item.occurredAt.slice(11, 16)}</time><span><StatusBadge tone={item.status === '완료' ? 'normal' : 'warning'}>{item.status}</StatusBadge><strong>{item.title}</strong><small>{item.program} · {item.project} · {item.durationMinutes}분</small></span></article>)}</div></SectionCard><SectionCard title="인프라 현황" description="현재 자원 상태를 5초 간격으로 갱신합니다." action={<Link className="text-button" to="/infrastructure?view=status&mode=resources">자원 현황 <ArrowRight/></Link>}><div className="server-summary-row"><span><i className="dot dot--normal"/> 여유·보통 <strong>{servers.filter((s) => ['AVAILABLE', 'NORMAL'].includes(s.resourceStatus)).length}</strong></span><span><i className="dot dot--warning"/> 주의 <strong>{servers.filter((s) => s.resourceStatus === 'WARNING').length}</strong></span><span><i className="dot dot--danger"/> 과부하·측정 불가 <strong>{servers.filter((s) => ['OVERLOADED', 'UNAVAILABLE'].includes(s.resourceStatus)).length}</strong></span></div><div className="compact-list">{servers.filter((item) => ['OVERLOADED', 'UNAVAILABLE'].includes(item.resourceStatus)).slice(0, 3).map((server) => <Link to={`/infrastructure/servers/${server.id}`} key={server.id}><AlertTriangle/><span><strong>{server.equipmentName}</strong><small>{server.resourceStatus === 'UNAVAILABLE' ? '자원 측정 불가' : '현재 자원 사용률 확인 필요'} · {server.primaryOwner}</small></span></Link>)}</div></SectionCard><SectionCard title="최근 위키 업데이트" action={<Link className="text-button" to="/wiki">위키 보기 <ArrowRight/></Link>}><div className="compact-list">{wikiDocuments.slice(0, 3).map((doc) => <Link to={`/wiki/documents/${doc.id}`} key={doc.id}><BookOpenText/><span><strong>{doc.title}</strong><small>{doc.category} · {doc.version} · {doc.revisedAt}</small></span></Link>)}</div></SectionCard><SectionCard title="자동화 검토" action={<Link className="text-button" to="/workspace?view=candidates">후보 보기 <ArrowRight/></Link>}><div className="compact-list">{activeCandidates.slice(0, 3).map((item) => <Link to="/workspace?view=candidates" key={item.id}><Workflow/><span><strong>{item.name}</strong><small>{item.project} · 예상 절감 {item.estimatedSavingMinutes}분</small></span></Link>)}</div></SectionCard></div>
+    <div className="two-column-grid dashboard-grid"><SectionCard title="오늘의 업무 흐름" description={`${latestDate} 기록`} action={<Link className="text-button" to="/workspace?view=insights">업무 인사이트 <ArrowRight/></Link>}><div className="work-list">{today.slice(0, 5).map((item) => <article key={item.id}><time>{item.occurredAt.slice(11, 16)}</time><span><StatusBadge tone={item.status === '완료' ? 'normal' : 'warning'}>{item.status}</StatusBadge><strong>{item.title}</strong><small>{item.program} · {item.project} · {item.durationMinutes}분</small></span></article>)}</div></SectionCard><SectionCard title="인프라 현황" description="현재 자원 상태를 5초 간격으로 갱신합니다." action={<Link className="text-button" to="/infrastructure?view=status&mode=resources">자원 현황 <ArrowRight/></Link>}><div className="server-summary-row"><span><i className="dot dot--normal"/> 여유·보통 <strong>{servers.filter((s) => ['AVAILABLE', 'NORMAL'].includes(s.resourceStatus)).length}</strong></span><span><i className="dot dot--warning"/> 주의 <strong>{servers.filter((s) => s.resourceStatus === 'WARNING').length}</strong></span><span><i className="dot dot--danger"/> 과부하·측정 불가 <strong>{servers.filter((s) => ['OVERLOADED', 'UNAVAILABLE'].includes(s.resourceStatus)).length}</strong></span></div><div className="compact-list">{servers.filter((item) => ['OVERLOADED', 'UNAVAILABLE'].includes(item.resourceStatus)).slice(0, 3).map((server) => <Link to={`/infrastructure/servers/${server.id}`} key={server.id}><AlertTriangle/><span><strong>{server.equipmentName}</strong><small>{server.resourceStatus === 'UNAVAILABLE' ? '자원 측정 불가' : '현재 자원 사용률 확인 필요'} · {server.primaryOwner}</small></span></Link>)}</div></SectionCard><SectionCard title="최근 위키 업데이트" action={<Link className="text-button" to="/wiki">위키 보기 <ArrowRight/></Link>}><div className="compact-list">{recentWikiDocuments.map((doc) => <Link to={`/wiki/documents/${doc.documentId}`} key={doc.documentId}><BookOpenText/><span><strong>{doc.title}</strong><small>{doc.category} · v{doc.version} · {doc.publishedAt}</small></span></Link>)}</div></SectionCard><SectionCard title="자동화 검토" action={<Link className="text-button" to="/workspace?view=candidates">후보 보기 <ArrowRight/></Link>}><div className="compact-list">{activeCandidates.slice(0, 3).map((item) => <Link to="/workspace?view=candidates" key={item.id}><Workflow/><span><strong>{item.name}</strong><small>{item.project} · 예상 절감 {item.estimatedSavingMinutes}분</small></span></Link>)}</div></SectionCard></div>
   </>;
 }
 
@@ -42,44 +46,52 @@ export function InfrastructurePageV2() { return <InfrastructurePage/>; }
 const wikiViews = ['documents', 'chat'] as const;
 export function WikiPageV2() {
   const [view, setView] = useView('documents', wikiViews);
+  const { repository, status, error, retry } = useWikiData();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('전체');
   const [department, setDepartment] = useState('전체 부서');
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState<ReturnType<typeof getGroundedWikiAnswer> | undefined>(undefined);
-  const departments = [...new Set(wikiDocuments.map((doc) => doc.department))];
-  const filtered = wikiDocuments.filter((doc) => (category === '전체' || doc.category === category) && (department === '전체 부서' || doc.department === department) && `${doc.title} ${doc.summary} ${doc.body} ${doc.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
-  const latestDocuments = [...wikiDocuments].sort((a, b) => b.revisedAt.localeCompare(a.revisedAt));
-  const frequentDocuments = wikiDocuments.filter((doc) => [1, 2, 3].includes(doc.id));
-  const ask = () => setAnswer(getGroundedWikiAnswer(question));
+  const [year, setYear] = useState<'ALL' | number>('ALL');
+  const [scope, setScope] = useState<'current' | 'all'>('current');
+  const allDocuments = repository.getAllDocuments();
+  const departments = [...new Set(allDocuments.map((doc) => doc.department))].sort();
+  const sourceDocuments = year === 'ALL'
+    ? (scope === 'current' ? repository.getCurrentDocuments() : allDocuments)
+    : selectDocumentsForYear(allDocuments, year).filter((document) => scope === 'all' || document.status === 'CURRENT');
+  const filtered = filterWikiDocuments(sourceDocuments, { query, category, department });
+  const latestDocuments = selectRecentDocuments(repository.getCurrentDocuments());
+  const featuredDocuments = featuredWikiDocumentIds.flatMap((documentId) => repository.getDocumentById(documentId) ?? []);
+  const changeYear = (next: string) => {
+    if (next === 'ALL') {
+      setYear('ALL');
+      setScope('current');
+    } else {
+      setYear(Number(next));
+      setScope('all');
+    }
+  };
   return <>
     <PageHeader eyebrow="사내 지식" title="사내 위키" description="업무에 필요한 공지, 규정과 매뉴얼을 검색하고 근거와 함께 확인합니다."/>
     <Tabs items={['위키', '챗봇']} value={view === 'documents' ? '위키' : '챗봇'} onChange={(label) => setView(label === '위키' ? 'documents' : 'chat')}/>
-    {view === 'documents' ? <>
+    {view === 'documents' ? status === 'loading' ? <SectionCard><div className="operational-empty"><BookOpenText/><h3>위키 데이터를 불러오는 중입니다</h3><p>문서 목록과 버전 정보를 준비하고 있습니다.</p></div></SectionCard> : status === 'error' ? <SectionCard><div className="operational-empty"><AlertTriangle/><h3>{error}</h3><p>잠시 후 다시 시도해 주세요.</p><button className="button button--primary" onClick={retry}>다시 시도</button></div></SectionCard> : <>
       <SectionCard className="wiki-search-hero">
-        <div><p className="eyebrow">CONNECTED KNOWLEDGE</p><h2>업무 지식을 한 번에 찾으세요.</h2><p>제목, 본문과 태그를 통합 검색하고 최신 적용 버전을 확인할 수 있습니다.</p></div>
-        <SearchInput value={query} onChange={setQuery} placeholder="제목 · 본문 · 태그 통합 검색"/>
+        <div><p className="eyebrow">CONNECTED KNOWLEDGE</p><h2>업무 지식을 한 번에 찾으세요.</h2><p>제목, 부서, 키워드와 요약을 검색하고 최신 적용 버전을 확인할 수 있습니다.</p></div>
+        <SearchInput value={query} onChange={setQuery} placeholder="제목 · 부서 · 키워드 · 요약 검색"/>
       </SectionCard>
       <div className="wiki-explorer-bar">
-        <div className="category-pills" aria-label="위키 카테고리">{wikiCategories.map((item) => <button type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>{item}</button>)}</div>
-        <select className="wiki-department-filter" value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="위키 부서 필터"><option>전체 부서</option>{departments.map((item) => <option key={item}>{item}</option>)}</select>
+        <div className="category-pills" aria-label="위키 카테고리">{['전체', ...repository.categories].map((item) => <button type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>{item}</button>)}</div>
+        <div className="wiki-filter-selects"><select value={year} onChange={(event) => changeYear(event.target.value)} aria-label="위키 연도 필터"><option value="ALL">전체 연도</option>{repository.years.map((item) => <option key={item} value={item}>{item}년</option>)}</select><select value={scope} onChange={(event) => setScope(event.target.value as 'current' | 'all')} aria-label="위키 문서 범위"><option value="current">현재 적용</option><option value="all">전체 문서</option></select><select value={department} onChange={(event) => setDepartment(event.target.value)} aria-label="위키 부서 필터"><option>전체 부서</option>{departments.map((item) => <option key={item}>{item}</option>)}</select></div>
       </div>
       <div className="wiki-layout">
-        <SectionCard title="위키 문서" description={`${filtered.length}개의 문서를 열람할 수 있습니다.`}>
-          <div className="document-list">{filtered.map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><span className="document-icon"><FileText/></span><span><span className="document-meta"><StatusBadge tone={doc.category === '공지' ? 'info' : 'normal'}>{doc.category}</StatusBadge>{doc.version} · 개정 {doc.revisedAt}</span><strong>{doc.title}</strong><p>{doc.summary}</p><em>{doc.department} · 시행 {doc.effectiveAt}</em></span><ArrowRight/></Link>)}</div>
+        <SectionCard title="위키 문서" description={`검색 결과 ${filtered.length}건 · ${scope === 'current' ? '현재 적용 문서' : year === 'ALL' ? '전체 문서' : `${year}년 문서`}`}>
+          <div className="document-list">{filtered.map((doc) => <Link key={doc.documentId} to={`/wiki/documents/${doc.documentId}`}><span className="document-icon"><FileText/></span><span><span className="document-meta"><StatusBadge tone={doc.status === 'CURRENT' ? 'normal' : 'info'}>{doc.category}</StatusBadge>v{doc.version} · {doc.status === 'CURRENT' ? '현재' : '이전 버전'} · 게시 {doc.publishedAt}</span><strong>{doc.title}</strong><p>{doc.summary}</p><em>{doc.department} · 시행 {doc.effectiveAt}</em></span><ArrowRight/></Link>)}</div>
           {!filtered.length && <EmptyPanel title="검색 결과가 없습니다" description="검색어나 부서·카테고리 필터를 변경해 보세요."/>}
         </SectionCard>
         <aside className="wiki-sidebar">
-          <SectionCard title="자주 찾는 위키"><div className="mini-list">{frequentDocuments.map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><strong>{doc.title}</strong><small>{doc.category} · {doc.version}</small></Link>)}</div></SectionCard>
-          <SectionCard title="최신 개정"><div className="mini-list">{latestDocuments.slice(0, 4).map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><strong>{doc.title}</strong><small>{doc.revisedAt} · {doc.department}</small></Link>)}</div></SectionCard>
+          <SectionCard title="주요 위키"><div className="mini-list">{featuredDocuments.map((doc) => <Link key={doc.documentId} to={`/wiki/documents/${doc.documentId}`}><strong>{doc.title}</strong><small>{doc.category} · v{doc.version}</small></Link>)}</div></SectionCard>
+          <SectionCard title="최신 개정"><div className="mini-list">{latestDocuments.map((doc) => <Link key={doc.documentId} to={`/wiki/documents/${doc.documentId}`}><strong>{doc.title}</strong><small>{doc.publishedAt} · {doc.department}</small></Link>)}</div></SectionCard>
         </aside>
       </div>
-    </> : <div className="wiki-chat-layout">
-      <SectionCard title="챗봇" description="사내 위키에 게시된 내용 안에서 규정과 업무 절차를 안내합니다.">
-        <div className="chat-shell"><div className="chat-message chat-message--assistant"><Bot/><div><strong>지식 도우미</strong><p>보안, 개발 환경, 서버 자산 관리 기준을 질문해 주세요.</p></div></div>{answer !== undefined && <div className="chat-message chat-message--assistant"><Bot/><div><strong>지식 도우미</strong><StatusBadge tone={answer ? 'normal' : 'warning'}>{answer ? '근거 확인' : '답변 제한'}</StatusBadge><p>{answer?.answer || '게시된 위키에서 확인할 수 없습니다. 질문 범위를 구체화하거나 담당 부서에 문의해 주세요.'}</p>{answer && <div className="source-list"><small>아래 문서의 적용 버전을 기준으로 안내합니다.</small>{answer.sources.map((doc) => <Link key={doc.id} to={`/wiki/documents/${doc.id}`}><FileText/><span><strong>{doc.title} · {doc.version}</strong><small>시행 {doc.effectiveAt} · {doc.department} · 원문 보기</small></span></Link>)}</div>}</div></div>}<div className="chat-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && question.trim() && ask()} placeholder="위키에서 찾거나 질문을 입력하세요" aria-label="질문 입력"/><button className="button button--primary" disabled={!question.trim()} onClick={ask}><Send/> 질문하기</button></div></div>
-      </SectionCard>
-      <aside className="wiki-sidebar"><SectionCard title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 원문으로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard></aside>
-    </div>}
+    </> : <div className="wiki-chat-layout"><WikiChatPanel/></div>}
   </>;
 }
 

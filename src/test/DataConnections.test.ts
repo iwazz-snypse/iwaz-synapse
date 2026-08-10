@@ -21,7 +21,7 @@ describe('shared data connections', () => {
   it('keeps wiki relations, revisions, chatbot sources and recent questions valid', () => {
     expect(getWikiConnectionErrors()).toEqual([]);
     recentWikiQuestions.forEach((question) => question.sourceDocumentIds.forEach((documentId) => expect(getWikiDocument(documentId)).toBeDefined()));
-    expect(getWikiDocument(1)?.revisionHistory[0].version).toBe(getWikiDocument(1)?.version);
+    expect(getWikiDocument('WORK-OVERTIME-2026-2.0')?.supersedesId).toBe('WORK-OVERTIME-2025-1.1');
   });
 
   it('derives developer support counts from one unique post collection', () => {

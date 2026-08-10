@@ -346,6 +346,7 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .work-list { display: grid; }.work-list article { padding: 13px 0; display: grid; grid-template-columns: 48px 1fr; gap: 12px; border-bottom: 1px solid var(--border-color); }.work-list article:last-child { border-bottom: 0; }.work-list time { padding-top: 4px; color: var(--text-muted); font-size: 10px; }.work-list article > span { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 9px; }.work-list small { grid-column: 1 / -1; color: var(--text-secondary); line-height: 1.5; }
 .wiki-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }.wiki-card { padding: 18px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); text-align: left; cursor: pointer; }.wiki-card:hover { border-color: var(--brand-accent); }.wiki-card > div { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 10px; }.wiki-card h3 { margin: 18px 0 7px; font-size: 15px; }.wiki-card p { min-height: 42px; color: var(--text-secondary); font-size: 11px; line-height: 1.6; }.wiki-card small { color: var(--text-muted); }
 .chat-shell { min-height: 460px; display: flex; flex-direction: column; gap: 14px; }.chat-message { display: flex; gap: 10px; }.chat-message > svg { flex: 0 0 auto; width: 34px; height: 34px; padding: 8px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-primary); }.chat-message > div { max-width: 760px; padding: 14px; border-radius: 8px; background: var(--bg-primary); }.chat-message strong { font-size: 12px; }.chat-message p { margin: 7px 0 0; }.source-list { margin-top: 12px; display: grid; gap: 5px; }.source-list small { color: var(--text-muted); }.source-list :is(button, a) { padding: 8px; display: flex; gap: 6px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); color: var(--brand-primary); cursor: pointer; }.source-list svg { width: 14px; }.chat-input { margin-top: auto; display: grid; grid-template-columns: 1fr auto; gap: 8px; }.chat-input input { min-height: 44px; padding: 0 13px; }
+.wiki-chat-shell { min-height: 560px; }.wiki-chat-shell .chat-message--user { flex-direction: row-reverse; }.wiki-chat-shell .chat-message--user > svg { background: var(--brand-primary); color: white; }.wiki-chat-shell .chat-message--user > div { margin-left: auto; background: var(--brand-primary); color: white; }.wiki-chat-answer { white-space: pre-line; line-height: 1.7; }.wiki-chat-loading p { display: flex; align-items: center; gap: 7px; }.wiki-chat-loading p svg { width: 16px; animation: spin 1s linear infinite; }.source-list a > span { display: grid; gap: 2px; }.source-list a > span strong { font-size: 13px; }.wiki-chat-suggestions { display: grid; gap: 7px; }.wiki-chat-suggestions button { padding: 10px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-primary); text-align: left; line-height: 1.45; cursor: pointer; }.wiki-chat-suggestions button:hover { border-color: var(--brand-primary); color: var(--brand-primary); }.wiki-chat-suggestions button:disabled { opacity: .55; cursor: default; }
 .developer-list > :is(button, a) { padding: 15px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); text-align: left; cursor: pointer; }.developer-list > :is(button, a):hover { border-color: var(--brand-accent); }.developer-list > :is(button, a) > span:nth-child(2) { display: grid; gap: 5px; }.developer-list small, .developer-list em { color: var(--text-secondary); font-size: 12px; font-style: normal; }.code-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; color: var(--brand-primary); background: var(--brand-soft); }
 .developer-stats { margin-bottom: 14px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }.developer-stats span { padding: 8px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 11px; }.developer-stats strong { margin-left: 4px; color: var(--text-primary); font-size: 13px; }.developer-list__status { display: flex; align-items: flex-end; gap: 5px; flex-direction: column; }
 .candidate-card__head { display: flex; justify-content: space-between; align-items: center; }.candidate-grid .section-card > h2 { margin: 18px 0 8px; font-size: 19px; }
@@ -357,10 +358,34 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 /* 복원된 지식 탐색과 개인 업무 흐름 */
 .wiki-explorer-bar { margin-bottom: var(--card-gap); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .wiki-explorer-bar .category-pills { min-width: 0; padding-bottom: 2px; }
-.wiki-explorer-bar .category-pills button { min-height: 38px; padding-inline: 14px; font-size: 12px; font-weight: 700; }
-.wiki-department-filter { min-width: 190px; min-height: 48px; flex: 0 0 auto; padding-inline: 16px; font-size: 15px; }
+.wiki-explorer-bar .category-pills button { min-height: 38px; padding-inline: 14px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.wiki-filter-selects { display: flex; flex: 0 0 auto; gap: 8px; }
+.wiki-filter-selects select { min-width: 126px; min-height: 44px; padding-inline: 12px; font-size: 13px; }
+.wiki-filter-selects select:last-child { min-width: 160px; }
 .document-meta { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 11px; }
 .document-list > a > svg { width: 18px; color: var(--text-muted); }
+.wiki-content-sections { display: grid; gap: 34px; }
+.wiki-content-sections > section:not(:first-child) { padding-top: 28px; border-top: 1px solid var(--border-color); }
+.wiki-content-sections h2 { margin: 0 0 16px; padding: 0; border: 0; }
+.wiki-content-blocks { display: grid; gap: 12px; }
+.wiki-content-item { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 8px; }
+.wiki-content-item > span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--brand-primary); font-size: 12px; font-weight: 800; }
+.wiki-content-item--step > span { background: var(--brand-soft); }
+.wiki-content-item p { max-width: none; }
+.wiki-content-callout { padding: 18px 20px; border-left: 4px solid var(--brand-primary); border-radius: 0 10px 10px 0; background: var(--brand-soft); font-weight: 700; line-height: 1.7; }
+.wiki-content-table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: 10px; }
+.wiki-content-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+.wiki-content-table th, .wiki-content-table td { padding: 13px 15px; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: top; }
+.wiki-content-table th:first-child, .wiki-content-table td:first-child { width: 108px; white-space: nowrap; }
+.wiki-content-table th { background: var(--surface-muted); font-weight: 800; }
+.wiki-content-table tr:last-child td { border-bottom: 0; }
+.wiki-source-attachments { display: grid; gap: 8px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+.wiki-source-attachments ul { display: grid; gap: 5px; margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
+.wiki-source-attachments small { color: var(--text-muted); line-height: 1.5; }
+.wiki-source-file { display: grid; gap: 12px; }
+.wiki-source-file > span { display: flex; align-items: center; gap: 7px; color: var(--text-secondary); font-size: 12px; }
+.wiki-source-file svg { width: 17px; }
+.wiki-version-history a { color: inherit; }
 .mini-list { display: grid; }
 .mini-list a { padding: 13px 0; display: grid; gap: 4px; border-bottom: 1px solid var(--border-color); }
 .mini-list a:last-child { border-bottom: 0; }
@@ -539,7 +564,8 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
   .server-grid, .developer-list--card, .wiki-sidebar, .activity-grid { grid-template-columns: 1fr; }
   .wiki-search-hero { padding: 22px 17px; }
   .wiki-explorer-bar { align-items: stretch; flex-direction: column; }
-  .wiki-department-filter { width: 100%; }
+  .wiki-filter-selects { width: 100%; flex-wrap: wrap; }
+  .wiki-filter-selects select { min-width: 0; flex: 1 1 140px; }
   .my-profile-card dl { grid-template-columns: 1fr; gap: 0; }
   .my-page-filter-bar { flex-direction: column; }
   .my-page-filter-bar .date-navigator, .my-page-filter-bar > select { width: 100%; }
@@ -578,6 +604,8 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
   .analysis-metrics, .analytics-grid { grid-template-columns: 1fr; }
   .insight-date-bar { align-items: stretch; flex-direction: column; }
   .resource-filter-panel > span { margin-left: 0; }
+  .wiki-filter-selects { flex-direction: column; }
+  .wiki-filter-selects select { width: 100%; }
   .request-table > :is(button, a) { grid-template-columns: auto 1fr; }
   .request-table > :is(button, a) > span:last-child { grid-column: 2; justify-items: start; }
   .detail-page-header__row { align-items: stretch; flex-direction: column; gap: 16px; }

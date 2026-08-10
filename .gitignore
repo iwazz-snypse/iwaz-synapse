@@ -7,6 +7,8 @@ dist
 coverage
 backend/target
 *.tsbuildinfo
+__pycache__/
+*.pyc
 vite.config.js
 vite.config.d.ts
 vitest.config.js

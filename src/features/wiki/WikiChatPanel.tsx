@@ -1,0 +1,104 @@
+import { Bot, FileText, LoaderCircle, Send, Square, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { SectionCard, StatusBadge } from '../../components/ui';
+import { askWikiChat, WikiChatRequestError } from '../../services/wikiChatClient';
+import type { WikiChatHistoryMessage, WikiChatResponse } from './types';
+
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  response?: WikiChatResponse;
+}
+
+const suggestedQuestions = [
+  '법인카드 사용 후 증빙은 어떻게 해?',
+  '신규 입사자는 어떤 교육을 받아?',
+  '장비를 밖으로 가져가려면 어떻게 해?',
+  '출장비 정산 절차 알려줘',
+  '인수인계 문서는 어떻게 작성해?'
+];
+
+function toHistory(messages: ChatMessage[]): WikiChatHistoryMessage[] {
+  return messages.slice(-8).map((message) => ({
+    role: message.role,
+    content: message.content,
+    sourceDocumentIds: message.response?.sources.map((source) => source.documentId)
+  }));
+}
+
+function confidenceLabel(response: WikiChatResponse) {
+  if (response.confidence === 'grounded') return '위키 근거';
+  if (response.confidence === 'clarify') return '질문 확인';
+  return '답변 제한';
+}
+
+export function WikiChatPanel() {
+  const [question, setQuestion] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const submitQuestion = async (nextQuestion: string) => {
+    const trimmed = nextQuestion.trim();
+    if (!trimmed || loading) return;
+    const userMessage: ChatMessage = { id: `user-${Date.now()}`, role: 'user', content: trimmed };
+    const history = toHistory(messages);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setMessages((current) => [...current, userMessage]);
+    setQuestion('');
+    setError(null);
+    setLoading(true);
+    try {
+      const response = await askWikiChat(trimmed, history, controller.signal);
+      setMessages((current) => [...current, {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: response.answer,
+        response
+      }]);
+    } catch (requestError) {
+      if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
+      setError(requestError instanceof WikiChatRequestError
+        ? requestError.message
+        : '답변을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setLoading(false);
+    }
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void submitQuestion(question);
+  };
+
+  return <>
+    <SectionCard title="챗봇" description="사내 위키를 기반으로 규정과 업무 절차를 안내합니다.">
+      <div className="chat-shell wiki-chat-shell" aria-live="polite">
+        <div className="chat-message chat-message--assistant"><Bot/><div><strong>위키 안내</strong><p>확인하려는 업무를 자연스럽게 질문해 주세요. 현재 적용 중인 문서를 우선 확인해 안내합니다.</p></div></div>
+        {messages.map((message) => message.role === 'user'
+          ? <div className="chat-message chat-message--user" key={message.id}><UserRound/><div><strong>나</strong><p>{message.content}</p></div></div>
+          : <div className="chat-message chat-message--assistant" key={message.id}><Bot/><div><strong>위키 안내</strong>{message.response && <StatusBadge tone={message.response.confidence === 'grounded' ? 'normal' : 'warning'}>{confidenceLabel(message.response)}</StatusBadge>}<p className="wiki-chat-answer">{message.content}</p>{message.response?.sources.length ? <div className="source-list"><small>참고한 위키</small>{message.response.sources.map((source) => <Link key={source.documentId} to={source.detailUrl}><FileText/><span><strong>{source.title}</strong><small>{source.category} · v{source.version} · {source.status === 'CURRENT' ? '현재 적용' : '이전 버전'}</small><small>{source.department} · 시행 {source.effectiveAt} · 원문 보기</small></span></Link>)}</div> : null}</div></div>
+        )}
+        {loading && <div className="chat-message chat-message--assistant wiki-chat-loading"><Bot/><div><strong>위키 안내</strong><p><LoaderCircle aria-hidden="true"/> 관련 위키를 확인하고 답변을 정리하고 있습니다.</p></div></div>}
+        {error && <div className="chat-message chat-message--assistant"><Bot/><div><strong>위키 안내</strong><StatusBadge tone="danger">오류</StatusBadge><p>{error}</p></div></div>}
+        <form className="chat-input" onSubmit={onSubmit}>
+          <input value={question} maxLength={500} disabled={loading} onChange={(event) => setQuestion(event.target.value)} placeholder="위키에서 확인할 내용을 질문하세요" aria-label="질문 입력"/>
+          {loading
+            ? <button type="button" className="button button--secondary" onClick={() => abortRef.current?.abort()}><Square/> 중지</button>
+            : <button type="submit" className="button button--primary" disabled={!question.trim()}><Send/> 질문하기</button>}
+        </form>
+      </div>
+    </SectionCard>
+    <aside className="wiki-sidebar">
+      <SectionCard title="이런 내용을 물어보세요"><div className="wiki-chat-suggestions">{suggestedQuestions.map((suggestion) => <button type="button" key={suggestion} disabled={loading} onClick={() => void submitQuestion(suggestion)}>{suggestion}</button>)}</div></SectionCard>
+      <SectionCard title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 상세 페이지로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard>
+    </aside>
+  </>;
+}

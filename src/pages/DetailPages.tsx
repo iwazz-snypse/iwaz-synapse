@@ -1,9 +1,10 @@
-import { AlertTriangle, Check, CheckCircle2, Clipboard, Cpu, FileText, Network, Send, Workflow } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clipboard, Cpu, ExternalLink, FileText, Network, Send, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DetailPageHeader, MetricCard, ProgressBar, SectionCard, StatusBadge } from '../components/ui';
 import { developmentSupportPosts } from '../mocks/developerKnowledge.mock';
 import { useAppData } from '../providers/AppDataProvider';
+import { useWikiData } from '../features/wiki/WikiDataProvider';
 import { categoryOptions, getCategoryLabel } from '../services/developmentSupport';
 import { getRelatedWikiDocuments, getWikiDocument } from '../services/wikiKnowledge';
 import type { Severity } from '../types';
@@ -50,10 +51,38 @@ export function ServerDetailPage() {
 
 export function WikiDocumentDetailPage() {
   const { documentId } = useParams();
-  const doc = getWikiDocument(Number(documentId));
+  const { repository, status, error, retry } = useWikiData();
+  if (status === 'loading') return <SectionCard><div className="operational-empty"><FileText/><h3>위키 문서를 불러오는 중입니다</h3><p>문서와 버전 정보를 준비하고 있습니다.</p></div></SectionCard>;
+  if (status === 'error') return <SectionCard><div className="operational-empty"><AlertTriangle/><h3>{error}</h3><button className="button button--primary" onClick={retry}>다시 시도</button></div></SectionCard>;
+  const doc = getWikiDocument(documentId ?? '');
   if (!doc) return <MissingDetail backTo="/wiki?view=documents" label="위키"/>;
   const related = getRelatedWikiDocuments(doc);
-  return <><DetailPageHeader backTo="/wiki?view=documents" backLabel="위키 목록" eyebrow={`사내 위키 · ${doc.category}`} title={doc.title} description={doc.summary} status={<StatusBadge tone="normal">{doc.status}</StatusBadge>} meta={<><span>{doc.version}</span><span>시행 {doc.effectiveAt}</span><span>{doc.department} · {doc.author}</span></>}/><div className="detail-reading-layout"><article className="document-body"><h2>본문</h2><p>{doc.body}</p><h2>변경 요약</h2><p>{doc.changedSummary}</p><h2>버전 이력</h2><div className="history-timeline">{doc.revisionHistory.map((revision) => <article key={revision.version}><span/><div><strong>{revision.version} · {revision.author}</strong><small>개정 {revision.revisedAt} · 시행 {revision.effectiveAt}</small><p>{revision.summary}</p></div></article>)}</div></article><aside className="detail-aside"><SectionCard title="문서 정보"><dl className="detail-grid detail-grid--single"><div><dt>공개 범위</dt><dd>{doc.visibility}</dd></div><div><dt>최근 개정</dt><dd>{doc.revisedAt}</dd></div><div><dt>태그</dt><dd>{doc.tags.join(', ')}</dd></div></dl></SectionCard><SectionCard title="첨부파일"><div className="file-list">{doc.attachmentNames.length ? doc.attachmentNames.map((name) => <span key={name}><FileText/>{name}</span>) : <p>첨부파일이 없습니다.</p>}</div></SectionCard><SectionCard title="관련 위키"><div className="compact-list">{related.length ? related.map((item) => <Link key={item.id} to={`/wiki/documents/${item.id}`}><FileText/><span><strong>{item.title}</strong><small>{item.version} · {item.department}</small></span></Link>) : <p>관련 위키가 없습니다.</p>}</div></SectionCard></aside></div></>;
+  const versions = repository.getVersionsByGroup(doc.versionGroupId);
+  const current = repository.getCurrentVersion(doc.versionGroupId);
+  const previous = doc.supersedesId ? repository.getDocumentById(doc.supersedesId) : undefined;
+  const formatDate = (value: string) => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(`${value}T00:00:00`));
+  return <>
+    <DetailPageHeader backTo="/wiki?view=documents" backLabel="위키 목록" eyebrow={`사내 위키 · ${doc.category}`} title={doc.title} description={doc.summary} status={<StatusBadge tone={doc.status === 'CURRENT' ? 'normal' : 'info'}>{doc.status === 'CURRENT' ? '현재' : '이전 버전'}</StatusBadge>} meta={<><span>v{doc.version}</span><span>{doc.department}</span><span>게시 {formatDate(doc.publishedAt)}</span><span>시행 {formatDate(doc.effectiveAt)}</span></>}/>
+    <div className="detail-reading-layout">
+      <article className="document-body wiki-document-body">
+        <div className="wiki-content-sections">{doc.content.sections.map((section, sectionIndex) => <section key={`${section.title}-${sectionIndex}`}><h2>{sectionIndex + 1}. {section.title}</h2><div className="wiki-content-blocks">{section.blocks.map((block, blockIndex) => {
+          const key = `${block.type}-${blockIndex}`;
+          if (block.type === 'table') return <div className="wiki-content-table-wrap" key={key}><table className="wiki-content-table"><thead><tr>{block.columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{block.rows.map((row, rowIndex) => <tr key={`${key}-${rowIndex}`}>{row.map((cell, cellIndex) => <td key={`${key}-${rowIndex}-${cellIndex}`}>{cell}</td>)}</tr>)}</tbody></table></div>;
+          if (block.type === 'paragraph') return <p key={key}>{block.text}</p>;
+          if (block.type === 'callout') return <div className="wiki-content-callout" key={key}>{block.text}</div>;
+          return <div className={`wiki-content-item wiki-content-item--${block.type}`} key={key}><span>{block.type === 'step' ? `${blockIndex + 1}` : '•'}</span><p>{block.text}</p></div>;
+        })}</div></section>)}</div>
+        {versions.length > 1 && <><h2>버전 이력</h2><div className="history-timeline wiki-version-history">{[...versions].reverse().map((version) => <article key={version.documentId}><span/><div><strong><Link to={`/wiki/documents/${version.documentId}`}>v{version.version} · {version.year} · {version.status === 'CURRENT' ? '현재' : '이전 버전'}</Link></strong><small>게시 {formatDate(version.publishedAt)} · 시행 {formatDate(version.effectiveAt)}</small><p>{version.changeNote}</p></div></article>)}</div></>}
+      </article>
+      <aside className="detail-aside">
+        <SectionCard title="문서 정보"><dl className="detail-grid detail-grid--single"><div><dt>문서 ID</dt><dd>{doc.documentId}</dd></div><div><dt>카테고리</dt><dd>{doc.category}</dd></div><div><dt>담당 부서</dt><dd>{doc.department}</dd></div><div><dt>게시일</dt><dd>{formatDate(doc.publishedAt)}</dd></div><div><dt>시행일</dt><dd>{formatDate(doc.effectiveAt)}</dd></div><div><dt>키워드</dt><dd>{doc.keywords.join(', ')}</dd></div></dl></SectionCard>
+        <SectionCard title="원문 파일"><div className="wiki-source-file"><span><FileText/>{doc.mimeType === 'application/pdf' ? `${doc.pageCount}페이지` : 'HTML 공지'} · {(doc.fileSizeBytes / 1024).toFixed(0)}KB</span><a className="button button--secondary button--full" href={doc.fileUrl} target="_blank" rel="noreferrer"><ExternalLink/>{doc.mimeType === 'application/pdf' ? 'PDF 원문 열기' : '공지 원문 열기'}</a>{doc.attachments.length > 0 && <div className="wiki-source-attachments"><strong>원본 첨부 구성</strong><ul>{doc.attachments.map((attachment) => <li key={attachment}>{attachment}</li>)}</ul><small>원본 첨부파일은 내부 보관하며 파일명만 제공합니다.</small></div>}</div></SectionCard>
+        {previous && <SectionCard title="직전 버전"><div className="compact-list"><Link to={`/wiki/documents/${previous.documentId}`}><FileText/><span><strong>v{previous.version} · {previous.year}</strong><small>{previous.changeNote}</small></span></Link></div></SectionCard>}
+        {doc.status === 'SUPERSEDED' && current && <SectionCard title="현재 적용 버전"><div className="compact-list"><Link to={`/wiki/documents/${current.documentId}`}><FileText/><span><strong>v{current.version} · 현재</strong><small>{current.department} · 시행 {formatDate(current.effectiveAt)}</small></span></Link></div></SectionCard>}
+        <SectionCard title="관련 위키"><div className="compact-list">{related.length ? related.map((item) => <Link key={item.documentId} to={`/wiki/documents/${item.documentId}`}><FileText/><span><strong>{item.title}</strong><small>v{item.version} · {item.department}</small></span></Link>) : <p>관련 위키가 없습니다.</p>}</div></SectionCard>
+      </aside>
+    </div>
+  </>;
 }
 
 export function DeveloperPostDetailPage() {

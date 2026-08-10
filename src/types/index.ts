@@ -109,34 +109,6 @@ export interface MaintenanceEvent {
   alerts: MaintenanceAlert[];
 }
 
-export interface WikiRevision {
-  version: string;
-  revisedAt: string;
-  effectiveAt: string;
-  summary: string;
-  author: string;
-}
-
-export interface WikiDocument {
-  id: number;
-  title: string;
-  category: '공지' | '규정' | '매뉴얼' | '온보딩' | '경영지원' | '보안' | '기타';
-  summary: string;
-  tags: string[];
-  department: string;
-  visibility: string;
-  version: string;
-  revisedAt: string;
-  effectiveAt: string;
-  status: '게시' | '개정 예정';
-  author: string;
-  changedSummary: string;
-  relatedDocumentIds: number[];
-  attachmentNames: string[];
-  body: string;
-  revisionHistory: WikiRevision[];
-}
-
 export interface DeveloperPost {
   id: number;
   category: DevelopmentSupportCategoryCode;

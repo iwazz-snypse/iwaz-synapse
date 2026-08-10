@@ -10,18 +10,19 @@ import { getCategoryLabel, normalizeCategory } from '../services/developmentSupp
 describe('IWaz Synapse', () => {
   beforeEach(() => localStorage.clear());
 
-  it('renders the final primary navigation and keeps My Page in the user menu', async () => {
+  it('renders the final primary navigation and opens My Page directly', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/dashboard']}><App/></MemoryRouter>);
     const navigation = within(screen.getByRole('navigation', { name: '주 메뉴' }));
-    const labels = ['대시보드', '인프라', '사내 위키', 'AI 워크스페이스', '개발 지원'];
+    const labels = ['대시보드', '인프라 관리', '사내 위키', 'AI 워크스페이스', '개발 지원'];
     labels.forEach((label) => {
       expect(navigation.getByRole('link', { name: label })).toBeInTheDocument();
     });
     expect(navigation.getAllByRole('link').map((link) => link.getAttribute('data-label'))).toEqual(labels);
     expect(navigation.queryByRole('link', { name: '마이페이지' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '마이페이지' }));
-    expect(screen.getByRole('menuitem', { name: '마이페이지로 이동' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: '마이페이지' }));
+    expect(await screen.findByRole('heading', { name: '마이페이지' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: '마이페이지로 이동' })).not.toBeInTheDocument();
     expect(navigation.queryByText(/일정|회의록/)).not.toBeInTheDocument();
   });
 
@@ -29,7 +30,7 @@ describe('IWaz Synapse', () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/infrastructure']}><App/></MemoryRouter>);
     const navigation = within(screen.getByRole('navigation', { name: '주 메뉴' }));
-    expect(navigation.getByRole('link', { name: '인프라' })).toHaveClass('active');
+    expect(navigation.getByRole('link', { name: '인프라 관리' })).toHaveClass('active');
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['서버 현황', '서버 로그', '점검 일정']);
     expect(screen.getByRole('button', { name: '서버 개요' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('link', { name: /120/ }).length).toBeGreaterThan(0);
@@ -101,12 +102,15 @@ describe('IWaz Synapse', () => {
     expect(screen.getByText(/주간업무결과_2026-08-04.xlsx/)).toBeInTheDocument();
   });
 
-  it('renders server, wiki and developer details from their URL ids', () => {
+  it('renders server, wiki and developer details from their URL ids', async () => {
     const { unmount } = render(<MemoryRouter initialEntries={['/infrastructure/servers/asset-65']}><App/></MemoryRouter>);
     expect(screen.getByRole('heading', { name: '65 (4090 서버)' })).toBeInTheDocument();
     unmount();
-    const wiki = render(<MemoryRouter initialEntries={['/wiki/documents/1']}><App/></MemoryRouter>);
-    expect(screen.getByRole('heading', { name: '정보보호 기본 규정' })).toBeInTheDocument();
+    const wiki = render(<MemoryRouter initialEntries={['/wiki/documents/WORK-OVERTIME-2026-2.0']}><App/></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: '연차·연장근무 그룹웨어 신청 방법' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1. 주요 내용' })).toBeInTheDocument();
+    expect(screen.getAllByText(/다우오피스 연차신청방법 안내/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: '공지 원문 열기' })).toHaveAttribute('href', expect.stringContaining('/wiki-data/2026/'));
     wiki.unmount();
     render(<MemoryRouter initialEntries={['/developer-support/errors/1']}><App/></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'React useEffect에서 API가 두 번 호출되는 문제' })).toBeInTheDocument();
@@ -135,22 +139,26 @@ describe('IWaz Synapse', () => {
     expect(screen.getByRole('tab', { name: '위키' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '챗봇' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '챗봇' })).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: '질문 입력' }), '서버 관리 기준');
+    await user.type(screen.getByRole('textbox', { name: '질문 입력' }), '전사 자산 장비 현황 조사');
     await user.click(screen.getByRole('button', { name: '질문하기' }));
-    expect(screen.getByText(/서버 자산 정보 관리 지침/)).toBeInTheDocument();
+    expect(screen.getAllByText(/2026년 전사 자산 및 장비 현황 조사/).length).toBeGreaterThan(0);
   });
 
   it('restores the wiki explorer and department filter without expanding the confirmed tab structure', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/wiki']}><App/></MemoryRouter>);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['위키', '챗봇']);
-    expect(screen.getByRole('heading', { name: '업무 지식을 한 번에 찾으세요.' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '자주 찾는 위키' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '업무 지식을 한 번에 찾으세요.' })).toBeInTheDocument();
+    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '사내 공지', '사내 규정', '경영지원', '인프라·장비', '신입사원 안내', '업무 매뉴얼']);
+    expect(screen.getByRole('heading', { name: '주요 위키' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '최신 개정' })).toBeInTheDocument();
     const departmentFilter = screen.getByRole('combobox', { name: '위키 부서 필터' });
     expect(departmentFilter).toHaveValue('전체 부서');
-    await user.selectOptions(departmentFilter, '인프라팀');
-    expect(screen.getByText('1개의 문서를 열람할 수 있습니다.')).toBeInTheDocument();
+    await user.selectOptions(departmentFilter, '인재운영팀');
+    expect(screen.getByText(/검색 결과 6건/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole('combobox', { name: '위키 연도 필터' }), '2025');
+    expect(screen.getByRole('combobox', { name: '위키 문서 범위' })).toHaveValue('all');
+    expect(screen.getByText(/2025년 문서/)).toBeInTheDocument();
   });
 
   it('restores personal work and automation content without schedule cards', () => {

@@ -5,7 +5,6 @@ import {
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Drawer } from '../components/ui';
-import { currentUser } from '../data/currentUser';
 import type { Theme, ThemePreference } from '../hooks/useTheme';
 import type { NotificationItem } from '../types';
 
@@ -30,7 +29,6 @@ export function AppLayout({ theme, themePreference, onThemeChange, notifications
   const [mobileOpen, setMobileOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [userOpen, setUserOpen] = useState(false);
   const navigate = useNavigate();
   const unread = notifications.filter((item) => !item.read).length;
   const ThemeIcon = theme === 'dark' ? Moon : Sun;
@@ -46,7 +44,6 @@ export function AppLayout({ theme, themePreference, onThemeChange, notifications
         setMobileOpen(false);
         setThemeOpen(false);
         setNotificationsOpen(false);
-        setUserOpen(false);
       }
     };
     window.addEventListener('keydown', close);
@@ -67,7 +64,7 @@ export function AppLayout({ theme, themePreference, onThemeChange, notifications
           <NavLink to="/dashboard" className="brand brand--image" aria-label="IWaz Synapse 대시보드"><img src="/iwaz-synapse-logo.png" alt="IWaz Synapse"/></NavLink>
           <div className="header-actions">
             <div className="theme-menu-wrap">
-              <button className="theme-trigger" onClick={() => { setThemeOpen((value) => !value); setUserOpen(false); }} aria-label={`테마 선택, 현재 ${themeLabels[themePreference]}`} aria-haspopup="menu" aria-expanded={themeOpen}>
+              <button className="theme-trigger" onClick={() => setThemeOpen((value) => !value)} aria-label={`테마 선택, 현재 ${themeLabels[themePreference]}`} aria-haspopup="menu" aria-expanded={themeOpen}>
                 <ThemeIcon aria-hidden="true"/><span>{themeLabels[themePreference]}</span><ChevronDown className={themeOpen ? 'is-rotated' : ''} aria-hidden="true"/>
               </button>
               {themeOpen && <div className="theme-popover" role="menu" aria-label="화면 테마">{themeOptions.map(({ value, label, description, icon: Icon }) => (
@@ -77,8 +74,7 @@ export function AppLayout({ theme, themePreference, onThemeChange, notifications
               ))}</div>}
             </div>
             <button className="icon-button notification-trigger" onClick={() => setNotificationsOpen(true)} aria-label={`알림 ${unread}개`}><Bell/>{unread > 0 && <span>{unread}</span>}</button>
-            <button className="my-page-trigger" onClick={() => { setUserOpen((value) => !value); setThemeOpen(false); }} aria-label="마이페이지" aria-haspopup="menu" aria-expanded={userOpen}><UserRound aria-hidden="true"/><span>마이페이지</span></button>
-            {userOpen && <div className="user-popover" role="menu"><p><strong>{currentUser.displayName}</strong><span>{currentUser.department}</span></p><button role="menuitem" onClick={() => { navigate('/my-page'); setUserOpen(false); }}><UserRound size={16}/> 마이페이지로 이동</button></div>}
+            <NavLink className="my-page-trigger" to="/my-page" onClick={() => setThemeOpen(false)} aria-label="마이페이지"><UserRound aria-hidden="true"/><span>마이페이지</span></NavLink>
           </div>
         </div>
         <div className="app-header__nav-row">
