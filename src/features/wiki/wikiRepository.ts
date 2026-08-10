@@ -1,8 +1,8 @@
 import indexData from './data/index.json';
 import documentContentsData from './data/documentContents.json';
 import searchIndexData from './data/searchIndex.json';
-import { searchWikiDocuments, selectCurrentDocuments } from './wikiSelectors';
-import type { WikiDatasetIndex, WikiDocument, WikiDocumentContent, WikiSearchIndex, WikiVersionGroup } from './types';
+import { searchWikiDocuments, selectCurrentDocuments } from './wikiSelectors.js';
+import type { WikiDatasetIndex, WikiDocument, WikiDocumentContent, WikiSearchIndex, WikiVersionGroup } from './types.js';
 
 const index = indexData as WikiDatasetIndex;
 const documentContents = documentContentsData as Record<string, WikiDocumentContent>;

@@ -5,8 +5,8 @@ import {
   buildExtractiveWikiAnswer,
   type WikiChatProvider,
   type WikiChatProviderInput
-} from '../src/features/wiki/wikiChatEngine';
-import type { WikiChatHistoryMessage } from '../src/features/wiki/types';
+} from '../src/features/wiki/wikiChatEngine.js';
+import type { WikiChatHistoryMessage } from '../src/features/wiki/types.js';
 
 export const maxDuration = 60;
 

@@ -1,10 +1,10 @@
-import { wikiRepository } from './wikiRepository';
+import { wikiRepository } from './wikiRepository.js';
 import type {
   WikiChatConfidence,
   WikiChatHistoryMessage,
   WikiDocument,
   WikiSearchChunk,
-} from './types';
+} from './types.js';
 
 const searchIndex = wikiRepository.getSearchIndex();
 const stopWords = new Set([

@@ -1,6 +1,6 @@
-import { wikiRepository } from './wikiRepository';
-import { retrieveWikiContexts, type WikiRetrievalResult } from './wikiRetrieval';
-import type { WikiChatHistoryMessage, WikiChatResponse, WikiChatSource, WikiDocument } from './types';
+import { wikiRepository } from './wikiRepository.js';
+import { retrieveWikiContexts, type WikiRetrievalResult } from './wikiRetrieval.js';
+import type { WikiChatHistoryMessage, WikiChatResponse, WikiChatSource, WikiDocument } from './types.js';
 
 export interface WikiChatProviderInput {
   question: string;

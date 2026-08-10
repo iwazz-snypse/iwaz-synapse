@@ -1,4 +1,4 @@
-import type { WikiDocument, WikiVersionGroup } from './types';
+import type { WikiDocument, WikiVersionGroup } from './types.js';
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase('ko-KR');
 const contentBlockText = (block: WikiDocument['content']['sections'][number]['blocks'][number]) => block.type === 'table'
