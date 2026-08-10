@@ -1,6 +1,6 @@
-import indexData from './data/index.json';
-import documentContentsData from './data/documentContents.json';
-import searchIndexData from './data/searchIndex.json';
+import indexData from './data/index.json' with { type: 'json' };
+import documentContentsData from './data/documentContents.json' with { type: 'json' };
+import searchIndexData from './data/searchIndex.json' with { type: 'json' };
 import { searchWikiDocuments, selectCurrentDocuments } from './wikiSelectors.js';
 import type { WikiDatasetIndex, WikiDocument, WikiDocumentContent, WikiSearchIndex, WikiVersionGroup } from './types.js';
 
