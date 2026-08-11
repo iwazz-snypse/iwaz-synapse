@@ -82,12 +82,17 @@ describe('IWaz Synapse', () => {
     expect(screen.getByText('프로그램별 업무 시간')).toBeInTheDocument();
   });
 
-  it('moves an automation candidate into a prefilled request form', async () => {
+  it('creates automation requests from detected work and records the user decision', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/workspace?view=candidates']}><App/></MemoryRouter>);
-    await user.click(screen.getAllByRole('button', { name: '자동화 요청' })[0]);
-    expect(screen.getByDisplayValue('반복 빌드 결과 정리')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('80')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '자동화 요청' })).toBeInTheDocument();
+    const request = screen.getByRole('heading', { name: '반복 빌드 결과 정리' }).closest('article');
+    expect(request).toHaveTextContent('최근 업무일에 동일한 빌드 확인과 결과 기록이 4회 반복되었습니다.');
+    await user.click(within(request!).getByRole('button', { name: /수락/ }));
+    expect(screen.getByText(/반복 빌드 결과 정리 요청을 수락 처리했습니다/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: '자동화 이력' }));
+    expect(screen.getByRole('heading', { name: '자동화 이력' })).toBeInTheDocument();
+    expect(screen.getByText('수락')).toBeInTheDocument();
   });
 
   it('prefills the developer support form from a detected issue', () => {
@@ -134,6 +139,14 @@ describe('IWaz Synapse', () => {
     expect(screen.getByText('반복 빌드 결과 정리')).toBeInTheDocument();
   });
 
+  it('recovers when current-version storage still contains the previous request shape', () => {
+    localStorage.setItem('iwaz-workspace-state', JSON.stringify({ version: 3, value: { requests: [{ id: 'AR-OLD', name: '이전 자동화 요청', status: '접수' }] } }));
+    render(<MemoryRouter initialEntries={['/workspace']}><App/></MemoryRouter>);
+    expect(screen.getByRole('heading', { name: 'AI 워크스페이스' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '자동화 요청' })).toBeInTheDocument();
+    expect(screen.getByText(/자동화 가능 업무를 확인/)).toBeInTheDocument();
+  });
+
   it('uses concise wiki labels and keeps grounded answers', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/wiki?view=chat']}><App/></MemoryRouter>);
@@ -150,7 +163,7 @@ describe('IWaz Synapse', () => {
     render(<MemoryRouter initialEntries={['/wiki']}><App/></MemoryRouter>);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['위키', '챗봇']);
     expect(await screen.findByRole('heading', { name: '업무 지식을 한 번에 찾으세요.' })).toBeInTheDocument();
-    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '인사·노무', '장비·인프라', '업무 가이드', 'IT·보안', '신입사원 안내']);
+    expect(Array.from(document.querySelectorAll('.category-pills button')).map((button) => button.textContent)).toEqual(['전체', '전사 공지', '인사·복지', '규정·경영지원', 'IT·인프라', '업무 가이드', '신입사원 안내']);
     expect(screen.getByRole('heading', { name: '주요 위키' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '최신 개정' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '신입사원 안내' }));

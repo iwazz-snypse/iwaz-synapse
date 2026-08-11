@@ -1,4 +1,5 @@
 import { searchWikiDocuments, selectCurrentDocuments } from './wikiSelectors.js';
+import { normalizeWikiCategory, WIKI_CATEGORIES } from './wikiCategories.js';
 import type { WikiDatasetIndex, WikiDocument, WikiDocumentContent, WikiSearchIndex, WikiVersionGroup } from './types.js';
 
 const emptyIndex: WikiDatasetIndex = {
@@ -34,10 +35,26 @@ export function initializeWikiRepository(
   documentContents: Record<string, WikiDocumentContent>,
   nextSearchIndex: WikiSearchIndex
 ) {
-  index = nextIndex;
+  const contentText = (documentId: string) => (documentContents[documentId]?.sections ?? []).flatMap((section) => section.blocks.flatMap((block) => block.type === 'table' ? [...block.columns, ...block.rows.flat()] : [block.text])).join(' ');
+  const normalizedDocuments = nextIndex.documents.map((document) => ({ ...document, category: normalizeWikiCategory(document.category, { title: document.title, department: document.department, keywords: document.keywords, text: contentText(document.documentId), attachmentNames: document.attachments.map((attachment) => attachment.name) }) }));
+  const normalizedById = new Map(normalizedDocuments.map((document) => [document.documentId, document]));
+  nextIndex.versionGroups.forEach((group) => {
+    const currentCategory = normalizedById.get(group.currentId)?.category;
+    if (!currentCategory) return;
+    group.versions.forEach((documentId) => {
+      const document = normalizedById.get(documentId);
+      if (document) document.category = currentCategory;
+    });
+  });
+  index = {
+    ...nextIndex,
+    categories: [...WIKI_CATEGORIES],
+    documents: normalizedDocuments
+  };
+  const categoryByDocumentId = new Map(normalizedDocuments.map((document) => [document.documentId, document.category]));
   searchIndex = {
     ...nextSearchIndex,
-    chunks: nextSearchIndex.chunks.map((chunk) => ({ ...chunk, audiences: chunk.audiences ?? [] }))
+    chunks: nextSearchIndex.chunks.map((chunk) => ({ ...chunk, category: categoryByDocumentId.get(chunk.documentId) ?? normalizeWikiCategory(chunk.category, { title: chunk.title, department: chunk.department, keywords: chunk.keywords, text: chunk.content }), audiences: chunk.audiences ?? [] }))
   };
   documents = index.documents.map((document) => ({
     ...document,

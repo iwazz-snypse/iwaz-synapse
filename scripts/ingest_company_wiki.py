@@ -29,15 +29,27 @@ MIME_OVERRIDES = {
     ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
 CATEGORY_RULES: list[tuple[str, tuple[str, ...]]] = [
-    ("인사·노무", ("인사", "급여", "근태", "연차", "휴가", "퇴직", "채용", "근로", "출퇴근", "법정의무교육")),
-    ("복지·행사", ("복지", "행사", "워크샵", "워크숍", "건강검진", "명절", "경조", "선물", "동호회")),
-    ("규정·제도", ("규정", "제도", "지침", "내규", "윤리", "보안서약", "개인정보")),
-    ("IT·보안", ("보안", "계정", "비밀번호", "메일", "레드마인", "redmine", "소프트웨어", "라이선스", "vpn")),
-    ("장비·인프라", ("장비", "서버", "nas", "네트워크", "자산", "노트북", "모니터", "전산")),
+    ("인사·복지", ("인사", "급여", "근태", "연차", "휴가", "퇴직", "채용", "근로", "출퇴근", "법정의무교육", "복지", "행사", "워크샵", "워크숍", "건강검진", "명절", "경조", "선물", "동호회")),
+    ("규정·경영지원", ("규정", "제도", "지침", "내규", "윤리", "보안서약", "개인정보", "경영", "노사협의", "조직", "회의", "협의", "사업계획")),
+    ("IT·인프라", ("보안", "계정", "비밀번호", "메일", "레드마인", "redmine", "소프트웨어", "라이선스", "vpn", "장비", "서버", "nas", "네트워크", "자산", "노트북", "모니터", "전산")),
     ("업무 가이드", ("가이드", "매뉴얼", "안내서", "신청 방법", "사용 방법", "작성법", "프로세스")),
-    ("경영·협의", ("경영", "노사협의", "조직", "회의", "협의", "사업계획")),
 ]
-CATEGORY_ORDER = ["IT·보안", "경영·협의", "규정·제도", "복지·행사", "업무 가이드", "인사·노무", "장비·인프라", "전사 공지"]
+CATEGORY_ORDER = ["전사 공지", "인사·복지", "규정·경영지원", "IT·인프라", "업무 가이드"]
+NOTICE_TITLE_PATTERN = re.compile(r"\[\s*공지\s*\]", re.IGNORECASE)
+PERSISTENT_POLICY_KEYWORDS = (
+    "정책", "규정", "사규", "지침", "기준", "내규", "합의서", "운영원칙", "준수사항",
+    "신청 절차", "처리 절차", "매뉴얼", "manual", "가이드", "안내서", "사용 안내", "사용 방법", "설정 방법",
+)
+ONE_TIME_NOTICE_KEYWORDS = (
+    "일정", "요청", "공유", "실시", "참여", "행사", "회식", "배송", "휴무", "휴일",
+    "설명회", "설문", "제출", "마감", "통제", "중지", "점검", "변경 안내", "결과 안내",
+)
+COMPANY_WIDE_KEYWORDS = ("전 직원", "전직원", "전체 직원", "전 임직원", "임직원 전체", "전사 대상", "모든 임직원")
+IT_POLICY_KEYWORDS = (
+    "정보보안", "보안 정책", "보안 지침", "dlp", "정보유출방지", "서버", "nas", "vpn",
+    "네트워크", "계정", "시스템 교체", "프로그램 설치", "소프트웨어 설치", "pcfilter",
+    "ai 업무 도구", "claude code", "gemini",
+)
 SUPPORTED_AUDIENCES = {"NEW_HIRE"}
 AUDIENCE_CRITERIA: dict[str, tuple[str, ...]] = {
     "A_INITIAL_TARGET": ("신입", "신규 입사", "입사자", "온보딩", "입사 첫날", "입사 초기", "최초 사용", "초기 설정"),
@@ -271,12 +283,47 @@ def extract_attachment(path: Path) -> Extraction:
         return Extraction("", False, f"FAILED: {type(error).__name__}")
 
 
-def infer_category(title: str, body: str) -> str:
+def infer_legacy_category(title: str, body: str) -> str:
     haystack = f"{title} {body}".lower()
     for category, keywords in CATEGORY_RULES:
         if any(keyword.lower() in haystack for keyword in keywords):
             return category
     return "전사 공지"
+
+
+def classify_category(title: str, body: str, attachment_names: list[str], attachment_text: str) -> tuple[str, str]:
+    haystack = re.sub(r"\s+", " ", f"{title}\n{body}\n{' '.join(attachment_names)}\n{attachment_text}").lower()
+    title_and_attachments = re.sub(r"\s+", " ", f"{title}\n{' '.join(attachment_names)}").lower()
+    title_has_notice = bool(NOTICE_TITLE_PATTERN.search(title))
+    persistent_matches = [keyword for keyword in PERSISTENT_POLICY_KEYWORDS if keyword in title_and_attachments]
+    one_time_matches = [keyword for keyword in ONE_TIME_NOTICE_KEYWORDS if keyword in haystack]
+    company_wide = any(keyword in haystack for keyword in COMPANY_WIDE_KEYWORDS)
+    it_specialized = any(keyword in haystack for keyword in IT_POLICY_KEYWORDS)
+
+    if title_has_notice and persistent_matches:
+        if it_specialized:
+            return "IT·인프라", f"지속 적용되는 IT·보안 전문 문서({', '.join(persistent_matches[:2])})"
+        if any(keyword in title_and_attachments for keyword in ("매뉴얼", "manual", "가이드", "안내서", "사용 안내", "사용 방법", "설정 방법")):
+            return "업무 가이드", f"반복 참조하는 매뉴얼·가이드({', '.join(persistent_matches[:2])})"
+        return "규정·경영지원", f"지속 적용되는 규정·정책·기준({', '.join(persistent_matches[:2])})"
+
+    if title_has_notice and (one_time_matches or company_wide):
+        reason = f"[공지]가 명시된 일회성 전사 안내({', '.join(one_time_matches[:2]) or '전 직원 대상'})"
+        return "전사 공지", reason
+    if company_wide and one_time_matches:
+        return "전사 공지", f"전 직원 대상의 일회성 안내({', '.join(one_time_matches[:2])})"
+
+    if persistent_matches:
+        if it_specialized:
+            return "IT·인프라", f"지속 적용되는 IT·보안 전문 문서({', '.join(persistent_matches[:2])})"
+        if any(keyword in title_and_attachments for keyword in ("매뉴얼", "manual", "가이드", "안내서", "사용 안내", "사용 방법", "설정 방법")):
+            return "업무 가이드", f"반복 참조하는 매뉴얼·가이드({', '.join(persistent_matches[:2])})"
+        return "규정·경영지원", f"지속 적용되는 규정·정책·기준({', '.join(persistent_matches[:2])})"
+
+    legacy = infer_legacy_category(title, haystack)
+    if title_has_notice and legacy == "전사 공지":
+        return "전사 공지", "[공지]가 명시된 일반 운영 공지"
+    return legacy, f"문서 주제 키워드에 따른 전문 분류({legacy})"
 
 
 def infer_department(title: str, body: str) -> str:
@@ -355,6 +402,7 @@ def main() -> int:
     warnings: list[str] = []
     records: list[dict[str, Any]] = []
     audience_candidates: list[dict[str, Any]] = []
+    category_audit: list[dict[str, Any]] = []
     contents: dict[str, Any] = {}
     attachment_texts: dict[str, str] = {}
     html_paths = sorted(source.glob("*.html"))
@@ -378,7 +426,7 @@ def main() -> int:
         published = (re.search(r"20\d{2}[-./]\d{2}[-./]\d{2}", date_text) or re.search(r"20\d{2}-\d{2}-\d{2}", fields["date"]))
         published_at = published.group(0).replace(".", "-").replace("/", "-") if published else fields["date"]
         body = "\n".join(parser.blocks).strip()
-        category = infer_category(title, body)
+        previous_category = infer_legacy_category(title, body)
         department = infer_department(title, body)
         document_id = f"POST-{fields['post_id']}"
         attachment_dir = html_path.with_suffix("")
@@ -405,13 +453,16 @@ def main() -> int:
                 })
                 if extraction.text:
                     searchable_attachment_text.append(f"[첨부파일: {attachment_path.name}]\n{extraction.text}")
+        attachment_names = [attachment["name"] for attachment in attachments]
+        attachment_text = "\n\n".join(searchable_attachment_text)
+        category, category_reason = classify_category(title, body, attachment_names, attachment_text)
         source_hash = hashlib.sha256(html_path.read_bytes()).hexdigest()
         summary = next((block for block in parser.blocks if len(block) >= 20), parser.blocks[0] if parser.blocks else title)[:220]
         audience_analysis = analyze_new_hire_candidate(
             title,
             body,
-            [attachment["name"] for attachment in attachments],
-            "\n\n".join(searchable_attachment_text),
+            attachment_names,
+            attachment_text,
         )
         manual_decision = audience_overrides.get(document_id)
         audiences = list(manual_decision["audiences"]) if manual_decision is not None else (["NEW_HIRE"] if audience_analysis["automaticCandidate"] else [])
@@ -444,6 +495,16 @@ def main() -> int:
             "sourceProvenance": "승인된 전사 게시판 내보내기",
         }
         records.append(record)
+        if NOTICE_TITLE_PATTERN.search(title):
+            category_audit.append({
+                "documentId": document_id,
+                "title": title,
+                "previousCategory": previous_category,
+                "newCategory": category,
+                "changed": previous_category != category,
+                "reason": category_reason,
+                "attachmentNames": attachment_names,
+            })
         audience_candidates.append({
             "documentId": document_id,
             "title": title,
@@ -454,7 +515,7 @@ def main() -> int:
             **({"onboardingPriority": onboarding_priority} if onboarding_priority is not None else {}),
         })
         contents[document_id] = make_sections(parser.blocks)
-        attachment_texts[document_id] = "\n\n".join(searchable_attachment_text)
+        attachment_texts[document_id] = attachment_text
 
     groups: dict[str, list[dict[str, Any]]] = {}
     for record in records:
@@ -462,8 +523,10 @@ def main() -> int:
     version_groups: list[dict[str, Any]] = []
     for group_id, versions in groups.items():
         versions.sort(key=lambda item: (item["publishedAt"], int(item["sourcePostId"])))
+        current_category = versions[-1]["category"]
         previous: str | None = None
         for index, record in enumerate(versions):
+            record["category"] = current_category
             record["version"] = f"1.{index}"
             record["supersedesId"] = previous
             record["status"] = "CURRENT" if index == len(versions) - 1 else "SUPERSEDED"
@@ -476,6 +539,14 @@ def main() -> int:
             "versions": [item["documentId"] for item in versions],
             "currentId": versions[-1]["documentId"],
         })
+
+    record_by_id = {record["documentId"]: record for record in records}
+    for item in category_audit:
+        final_category = record_by_id[item["documentId"]]["category"]
+        if item["newCategory"] != final_category:
+            item["reason"] = f"{item['reason']}; 최신 버전의 문서 본질에 맞춰 버전 그룹 분류 통일"
+        item["newCategory"] = final_category
+        item["changed"] = item["previousCategory"] != final_category
 
     records.sort(key=lambda item: (item["publishedAt"], int(item["sourcePostId"])), reverse=True)
     years = sorted({record["year"] for record in records})
@@ -514,6 +585,14 @@ def main() -> int:
         "finalNewHireCount": sum("NEW_HIRE" in item["finalAudiences"] for item in audience_candidates),
         "documents": audience_candidates,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
+    (output / "notice-category-audit.json").write_text(json.dumps({
+        "generatedAt": generated_at,
+        "documentCount": len(category_audit),
+        "changedCount": sum(item["changed"] for item in category_audit),
+        "movedToCompanyNoticeCount": sum(item["newCategory"] == "전사 공지" for item in category_audit),
+        "retainedSpecialistCount": sum(item["newCategory"] != "전사 공지" for item in category_audit),
+        "documents": category_audit,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
     report = {
         "generatedAt": generated_at,
         "sourceDirectoryConfigured": True,
@@ -523,6 +602,8 @@ def main() -> int:
         "searchableAttachmentCount": sum(attachment["searchable"] for record in records for attachment in record["attachments"]),
         "newHireDocumentCount": sum("NEW_HIRE" in record["audiences"] for record in records),
         "manualAudienceOverrideCount": sum(item["manualOverride"] for item in audience_candidates),
+        "noticeTitleDocumentCount": len(category_audit),
+        "noticeTitleCategoryChangedCount": sum(item["changed"] for item in category_audit),
         "warnings": warnings,
     }
     (output / "ingestion-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialAutomationCandidates, initialAutomationRequests } from '../data/automation/records';
+import { deriveAutomationCandidates, initialAutomationRequests } from '../data/automation/records';
 import { currentUser, recentWikiQuestions } from '../data/currentUser';
 import { serverAssets } from '../data/infrastructure';
 import { maintenanceEvents, serverLogs } from '../data/infrastructureOperations';
@@ -32,6 +32,6 @@ describe('shared data connections', () => {
   });
 
   it('connects activities, issues, candidates, requests and executions without broken IDs', () => {
-    expect(getWorkspaceConnectionErrors(workActivities, workIssues, initialAutomationCandidates, initialAutomationRequests, developmentSupportPosts)).toEqual([]);
+    expect(getWorkspaceConnectionErrors(workActivities, workIssues, deriveAutomationCandidates(initialAutomationRequests), initialAutomationRequests, developmentSupportPosts)).toEqual([]);
   });
 });

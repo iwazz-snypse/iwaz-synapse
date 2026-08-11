@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'iwaz-workspace-state';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 interface StoredState<T> { version: number; value: T; }
 

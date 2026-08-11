@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { initialAutomationCandidates, initialAutomationRequests } from '../data/automation/records';
+import { deriveAutomationCandidates, initialAutomationRequests } from '../data/automation/records';
 import { currentUser, recentWikiQuestions } from '../data/currentUser';
 import { projectAssignments, runningPrograms, serverAssets } from '../data/infrastructure';
 import { maintenanceEvents, serverLogs } from '../data/infrastructureOperations';
@@ -10,20 +10,7 @@ import type { RuntimeServerAsset } from '../types';
 import type { AutomationCandidateRecord, AutomationRequestRecord, AutomationRequestStatus } from '../types/workspace';
 
 interface PersistedWorkspaceState {
-  candidates: AutomationCandidateRecord[];
   requests: AutomationRequestRecord[];
-}
-
-export interface RequestDraft {
-  candidateId?: string;
-  name: string;
-  project: string;
-  currentProcess: string;
-  repeatFrequency: string;
-  problem: string;
-  expectedEffect: string;
-  estimatedSavingMinutes: number;
-  priority: '높음' | '보통' | '낮음';
 }
 
 interface AppDataContextValue {
@@ -40,24 +27,27 @@ interface AppDataContextValue {
   issues: typeof workIssues;
   candidates: AutomationCandidateRecord[];
   requests: AutomationRequestRecord[];
-  requestDraft: RequestDraft | null;
-  prepareRequest: (candidateId: string) => void;
-  clearRequestDraft: () => void;
-  createRequest: (draft: RequestDraft) => string;
-  excludeCandidate: (candidateId: string) => void;
   updateRequestStatus: (requestId: string, status: AutomationRequestStatus) => void;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
-const initialPersistedState: PersistedWorkspaceState = { candidates: initialAutomationCandidates, requests: initialAutomationRequests };
+const initialPersistedState: PersistedWorkspaceState = { requests: initialAutomationRequests };
+
+function isCurrentWorkspaceState(value: PersistedWorkspaceState): value is PersistedWorkspaceState {
+  return Array.isArray(value?.requests) && value.requests.every((request) =>
+    request && typeof request.id === 'string' && typeof request.name === 'string' &&
+    typeof request.evidence === 'string' && typeof request.activityType === 'string' &&
+    Array.isArray(request.sourceActivityIds) && typeof request.currentMinutes === 'number' &&
+    typeof request.detectedAt === 'string' && Array.isArray(request.history) && Array.isArray(request.executions)
+  );
+}
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(0);
   const [workspace, setWorkspace] = useState<PersistedWorkspaceState>(() => {
     const stored = readStoredState(initialPersistedState);
-    return Array.isArray(stored?.candidates) && Array.isArray(stored?.requests) ? stored : initialPersistedState;
+    return isCurrentWorkspaceState(stored) ? stored : initialPersistedState;
   });
-  const [requestDraft, setRequestDraft] = useState<RequestDraft | null>(null);
   const servers = useMemo(() => createInfrastructureSnapshot(serverAssets, tick), [tick]);
   const assignedServers = useMemo(() => servers.filter((server) => currentUser.assignedServerIds.includes(server.id as typeof currentUser.assignedServerIds[number])), [servers]);
   const programs = useMemo(() => runningPrograms.map((program) => program.id === 'PG-004' ? { ...program, status: tick % 3 === 0 ? 'CHECK_REQUIRED' as const : 'RUNNING' as const } : program), [tick]);
@@ -87,55 +77,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     });
   }, [servers]);
 
-  const prepareRequest = (candidateId: string) => {
-    const candidate = workspace.candidates.find((item) => item.id === candidateId);
-    if (!candidate) return;
-    setRequestDraft({
-      candidateId: candidate.id,
-      name: candidate.name,
-      project: candidate.project,
-      currentProcess: `${candidate.activityType} 업무를 담당자가 반복 수행하고 결과를 직접 정리합니다.`,
-      repeatFrequency: candidate.repeatFrequency,
-      problem: candidate.evidence,
-      expectedEffect: candidate.recommendation,
-      estimatedSavingMinutes: candidate.estimatedSavingMinutes,
-      priority: candidate.priority
-    });
-  };
-
-  const createRequest = (draft: RequestDraft) => {
-    const now = new Date();
-    const date = now.toISOString().slice(0, 10);
-    const requestId = `AR-${String(Date.now()).slice(-6)}`;
-    const request: AutomationRequestRecord = {
-      id: requestId,
-      ...draft,
-      requester: '사용자',
-      department: '제품개발팀',
-      attachments: [],
-      assignee: '담당자 미지정',
-      status: '접수',
-      reviewComment: '',
-      createdAt: date,
-      updatedAt: date,
-      history: [{ id: `RH-${Date.now()}`, occurredAt: now.toISOString(), type: '상태 변경', from: '', to: '접수', detail: '요청이 접수되었습니다.' }],
-      executions: []
-    };
-    setWorkspace((current) => ({
-      candidates: current.candidates.map((candidate) => candidate.id === draft.candidateId ? { ...candidate, status: '요청 전환' } : candidate),
-      requests: [request, ...current.requests]
-    }));
-    setRequestDraft(null);
-    return requestId;
-  };
-
-  const excludeCandidate = (candidateId: string) => setWorkspace((current) => ({ ...current, candidates: current.candidates.map((candidate) => candidate.id === candidateId ? { ...candidate, status: '제외' } : candidate) }));
+  const candidates = useMemo<AutomationCandidateRecord[]>(() => deriveAutomationCandidates(workspace.requests), [workspace.requests]);
 
   const updateRequestStatus = (requestId: string, status: AutomationRequestStatus) => {
     const now = new Date();
     setWorkspace((current) => ({ ...current, requests: current.requests.map((request) => request.id === requestId ? {
       ...request,
       status,
+      reviewedAt: ['수락', '거절', '취소', '확인 완료'].includes(status) ? now.toISOString() : request.reviewedAt,
+      reviewedBy: ['수락', '거절', '취소', '확인 완료'].includes(status) ? currentUser.displayName : request.reviewedBy,
+      assignee: status === '수락' ? '자동화 담당자' : request.assignee,
       updatedAt: now.toISOString().slice(0, 10),
       history: [...request.history, { id: `RH-${Date.now()}`, occurredAt: now.toISOString(), type: '상태 변경', from: request.status, to: status, detail: `${status} 상태로 변경했습니다.` }],
       executions: status === '적용 완료' && !request.executions.length ? [{
@@ -149,7 +100,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         manualEstimatedMinutes: request.estimatedSavingMinutes + Math.max(1, Math.round(request.estimatedSavingMinutes * 0.1)),
         savedMinutes: request.estimatedSavingMinutes,
         outputs: [`${request.name.replaceAll(' ', '_')}_결과.xlsx`]
-      }] : status === '적용 완료' ? request.executions : []
+      }] : request.executions
     } : request) }));
   };
 
@@ -157,9 +108,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     servers, serverHistory, projects: projectAssignments, programs, serverLogs, maintenanceEvents,
     currentUser, assignedServers, recentWikiQuestions,
     activities: workActivities, issues: workIssues,
-    candidates: workspace.candidates, requests: workspace.requests, requestDraft,
-    prepareRequest, clearRequestDraft: () => setRequestDraft(null), createRequest, excludeCandidate, updateRequestStatus
-  }), [servers, assignedServers, serverHistory, programs, workspace, requestDraft]);
+    candidates, requests: workspace.requests, updateRequestStatus
+  }), [servers, assignedServers, serverHistory, programs, workspace.requests, candidates]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

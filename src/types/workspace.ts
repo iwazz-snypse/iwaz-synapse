@@ -54,7 +54,7 @@ export interface AutomationCandidateRecord {
   status: CandidateStatus;
 }
 
-export type AutomationRequestStatus = '접수' | '분석 중' | '설계 중' | '개발 중' | '테스트 중' | '적용 완료' | '보류' | '반려';
+export type AutomationRequestStatus = '검토 대기' | '수락' | '거절' | '취소' | '분석 중' | '설계 중' | '개발 중' | '테스트 중' | '적용 완료' | '확인 완료';
 export interface RequestHistoryEntry {
   id: string;
   occurredAt: string;
@@ -96,6 +96,16 @@ export interface AutomationRequestRecord {
   assignee: string;
   status: AutomationRequestStatus;
   reviewComment: string;
+  evidence: string;
+  activityType: ActivityType;
+  sourceActivityIds: string[];
+  currentMinutes: number;
+  difficulty: '낮음' | '보통' | '높음';
+  risk: '낮음' | '보통' | '높음';
+  recommendation: string;
+  detectedAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
   createdAt: string;
   updatedAt: string;
   history: RequestHistoryEntry[];
