@@ -50,10 +50,18 @@ class GatewayWikiChatProvider implements WikiChatProvider {
       role: message.role,
       content: message.content
     }));
+    const queryAnalysis = {
+      originalQuery: input.retrieval.rewrite.originalQuery,
+      normalizedQuery: input.retrieval.rewrite.normalizedQuery,
+      resolvedQuery: input.retrieval.rewrite.resolvedQuery,
+      concepts: input.retrieval.rewrite.concepts,
+      intent: input.retrieval.rewrite.intent,
+      usedConversationContext: input.retrieval.rewrite.usedConversationContext
+    };
     const { text } = await generateText({
       model: env.WIKI_CHAT_MODEL || 'google/gemini-3.6-flash',
       system: systemInstruction,
-      prompt: `<conversation_history>${JSON.stringify(conversation)}</conversation_history>\n<document_context>${JSON.stringify(context)}</document_context>\n<user_question>${input.question}</user_question>\n질문에 먼저 직접 답하고 필요한 설명을 뒤에 붙여라. 위 근거에서 직접 확인되는 내용만 2~6문장 또는 짧은 절차 목록으로 작성하라. 근거 문서 제목은 별도 UI에 표시되므로 답변 안에서 불필요하게 반복하지 마라.`,
+      prompt: `<conversation_history>${JSON.stringify(conversation)}</conversation_history>\n<query_analysis>${JSON.stringify(queryAnalysis)}</query_analysis>\n<document_context>${JSON.stringify(context)}</document_context>\n<user_question>${input.question}</user_question>\n원문 질문의 의미를 유지하되 query_analysis의 사내 용어와 대화 문맥 해석을 참고하라. 질문에 먼저 직접 답하고 필요한 설명을 뒤에 붙여라. 위 근거에서 직접 확인되는 내용만 2~6문장 또는 짧은 절차 목록으로 작성하라. 근거 문서 제목은 별도 UI에 표시되므로 답변 안에서 불필요하게 반복하지 마라.`,
       maxOutputTokens: 500,
       temperature: 0.1,
       abortSignal: signal

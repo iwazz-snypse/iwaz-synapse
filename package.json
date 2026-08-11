@@ -15,6 +15,7 @@
     "wiki:ingest:test": "node scripts/python-runner.mjs scripts/ingest_company_wiki_test.py",
     "wiki:upload": "node scripts/python-runner.mjs scripts/upload_wiki_snapshot.py",
     "wiki:upload:test": "node scripts/python-runner.mjs scripts/upload_wiki_snapshot_test.py",
+    "wiki:chat:evaluate": "vitest run --config vitest.wiki-evaluation.config.ts --configLoader runner",
     "wiki:publish": "npm run wiki:ingest && npm run wiki:upload",
     "wiki:index": "npm run wiki:ingest",
     "wiki:migrate": "node scripts/python-runner.mjs scripts/wiki_index.py --migrate-legacy",

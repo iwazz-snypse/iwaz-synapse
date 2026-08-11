@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { answerWikiQuestion } from '../features/wiki/wikiChatEngine';
 import { getWikiSearchIndex, normalizeWikiQuestion, retrieveWikiContexts, tokenizeWikiText } from '../features/wiki/wikiRetrieval';
+import { rewriteWikiQuery } from '../features/wiki/wikiQueryRewrite';
 
 describe('wiki chat retrieval and grounding', () => {
   it('uses the generated external-board search index', () => {
     const index = getWikiSearchIndex();
-    expect(index.documentCount).toBe(10);
-    expect(index.chunks.length).toBeGreaterThanOrEqual(10);
+    expect(index.documentCount).toBe(12);
+    expect(index.chunks.length).toBeGreaterThanOrEqual(12);
     expect(index.chunks.every((chunk) => chunk.content.length > 50 && chunk.content.length <= 1000)).toBe(true);
     expect(new Set(index.chunks.map((chunk) => chunk.chunkId)).size).toBe(index.chunks.length);
   });
@@ -23,6 +24,40 @@ describe('wiki chat retrieval and grounding', () => {
     expect(result.confidence).toBe('grounded');
     expect(result.documents[0]?.documentId).toBe(documentId);
     expect(result.documents[0]?.status).toBe('CURRENT');
+  });
+
+  it.each([
+    '4.5일제',
+    '주4.5일제',
+    '주 4.5일제',
+    '주 4일 반',
+    '금요일 쉬는 제도',
+    '4.5일 근무',
+    '4.5일제 바뀐 거 있어?'
+  ])('understands workweek policy expression variants: %s', (question) => {
+    const result = retrieveWikiContexts(question);
+    expect(result.confidence, JSON.stringify(result.rewrite)).toBe('grounded');
+    expect(result.documents[0]?.documentId).toBe('RULE-WORKWEEK-2026-1.0');
+    expect(result.relevance).not.toBe('LOW');
+  });
+
+  it('preserves the original question while expanding a company policy term', () => {
+    const rewrite = rewriteWikiQuery('4.5일제');
+    expect(rewrite.originalQuery).toBe('4.5일제');
+    expect(rewrite.normalizedQuery).toBe('4.5일제');
+    expect(rewrite.concepts).toContain('주4.5일제');
+    expect(rewrite.retrievalQuery).toContain('주4.5일제');
+  });
+
+  it.each([
+    ['다우에서 연차 어떻게 신청해?', 'WORK-OVERTIME-2026-2.0'],
+    ['아웃룩 회사메일 연결', 'MANUAL-OUTLOOK-2026-1.0'],
+    ['나스 파일 서버는 어디서 써?', 'INFRA-NAS-2026-1.0'],
+    ['신입인데 뭐부터 봐?', 'WORK-OVERTIME-2026-2.0']
+  ])('maps company vocabulary and colloquial language for %s', (question, documentId) => {
+    const result = retrieveWikiContexts(question);
+    expect(result.confidence, JSON.stringify(result.rewrite)).toBe('grounded');
+    expect(result.documents[0]?.documentId).toBe(documentId);
   });
 
   it.each([
@@ -98,6 +133,17 @@ describe('wiki chat retrieval and grounding', () => {
     expect(first.confidence).toBe('grounded');
     expect(followUp.confidence).toBe('grounded');
     expect(followUp.sources[0]?.documentId).toBe('INFRA-ASSET-AUDIT-2026-2.0');
+  });
+
+  it('resolves a policy follow-up from the recent grounded source', () => {
+    const result = retrieveWikiContexts('그거 언제부터 시행됐어?', [{
+      role: 'assistant',
+      content: '주4.5일제 운영정책을 안내했습니다.',
+      sourceDocumentIds: ['RULE-WORKWEEK-2026-1.0']
+    }]);
+    expect(result.confidence).toBe('grounded');
+    expect(result.rewrite.usedConversationContext).toBe(true);
+    expect(result.documents[0]?.documentId).toBe('RULE-WORKWEEK-2026-1.0');
   });
 
   it('asks for clarification on an ambiguous request and refuses prompt injection', async () => {

@@ -70,9 +70,9 @@ export function buildExtractiveWikiAnswer(question: string, retrieval: WikiRetri
   const primary = retrieval.documents[0];
   if (!primary) return limitedAnswer;
   const normalized = question.replace(/\s+/g, ' ').trim();
-  const asksProcedure = /어떻게|절차|방법|신청|등록|설정|작성|반출|정산|뭐부터/.test(normalized);
+  const asksProcedure = retrieval.rewrite.intent === 'POLICY_PROCEDURE' || /어떻게|절차|방법|신청|등록|설정|작성|반출|정산|뭐부터/.test(normalized);
   const asksCriteria = /기준|가능|돼|증빙|확인|주의|해야|필요/.test(normalized);
-  const asksTiming = /언제|몇 시|날짜|일정|시기/.test(normalized);
+  const asksTiming = retrieval.rewrite.intent === 'POLICY_CHANGE' || /언제|몇 시|날짜|일정|시기/.test(normalized);
   const asksException = /없으면|분실|예외|누락|안 되|못/.test(normalized);
   const procedure = sectionItems(primary, '처리 절차');
   const criteria = sectionItems(primary, '주요 기준');

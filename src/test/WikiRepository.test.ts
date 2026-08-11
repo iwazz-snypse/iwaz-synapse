@@ -23,13 +23,13 @@ describe('wiki repository', () => {
   });
 
   it('uses the external-board index and valid version relationships', () => {
-    expect(wikiRepository.getAllDocuments()).toHaveLength(10);
-    expect(wikiRepository.getCurrentDocuments()).toHaveLength(7);
-    expect(wikiRepository.versionGroups).toHaveLength(7);
+    expect(wikiRepository.getAllDocuments()).toHaveLength(12);
+    expect(wikiRepository.getCurrentDocuments()).toHaveLength(9);
+    expect(wikiRepository.versionGroups).toHaveLength(9);
     expect(wikiRepository.validate()).toEqual([]);
     expect(selectDocumentsForYear(wikiRepository.getAllDocuments(), 2024)).toHaveLength(2);
     expect(selectDocumentsForYear(wikiRepository.getAllDocuments(), 2025)).toHaveLength(1);
-    expect(selectDocumentsForYear(wikiRepository.getAllDocuments(), 2026)).toHaveLength(7);
+    expect(selectDocumentsForYear(wikiRepository.getAllDocuments(), 2026)).toHaveLength(9);
     expect(wikiRepository.categories).toEqual(['전사 공지', '인사·복지', '규정·경영지원', 'IT·인프라', '업무 가이드']);
     expect(wikiRepository.versionGroups.every((group) => new Set(wikiRepository.getVersionsByGroup(group.versionGroupId).map((document) => document.category)).size === 1)).toBe(true);
   });
