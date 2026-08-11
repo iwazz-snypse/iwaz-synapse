@@ -33,6 +33,21 @@
   --card-gap: 16px;
   --card-padding: 24px;
   --content-max: 1500px;
+  --font-size-caption: 14px;
+  --font-size-small: 15px;
+  --font-size-body: 16px;
+  --font-size-body-strong: 17px;
+  --font-size-card-title: 20px;
+  --font-size-section-title: 22px;
+  --font-size-page-title: clamp(28px, 3vw, 32px);
+  --font-size-nav: 16px;
+  --font-size-button: 15px;
+  --font-size-badge: 14px;
+  --font-size-kpi: 28px;
+  --font-size-code: 14px;
+  --line-height-caption: 1.45;
+  --line-height-body: 1.6;
+  --line-height-title: 1.32;
   font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", Inter, system-ui, sans-serif;
 }
 
