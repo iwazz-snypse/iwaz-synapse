@@ -10,7 +10,7 @@ npm run dev
 ```
 
 기본 주소는 `http://localhost:5173`입니다.
-
+현재 vercel을 통해 외부 호스팅 중입니다'https://iwaz-synapse.vercel.app'입니다.
 ## 검증
 
 ```bash
