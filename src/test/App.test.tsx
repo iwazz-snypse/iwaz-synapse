@@ -155,7 +155,7 @@ describe('IWaz Synapse', () => {
     expect(screen.getByRole('heading', { name: '챗봇' })).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: '질문 입력' }), '전사 자산 장비 현황 조사');
     await user.click(screen.getByRole('button', { name: '질문하기' }));
-    expect(screen.getAllByText(/2026년 전사 자산 및 장비 현황 조사/).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/2026년 전사 자산 및 장비 현황 조사/)).length).toBeGreaterThan(0);
   });
 
   it('restores the wiki explorer and department filter without expanding the confirmed tab structure', async () => {
