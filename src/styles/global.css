@@ -145,7 +145,7 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: var(--card-gap); }
-.dashboard-column { min-width: 0; display: grid; align-content: start; gap: var(--card-gap); }
+.dashboard-overview { align-items: stretch; }
 .hero-summary { grid-column: 1 / -1; padding: 28px 30px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(105deg, color-mix(in srgb, var(--brand-primary) 8%, var(--bg-secondary)), var(--bg-secondary) 65%); }
 .hero-summary__content { display: flex; align-items: center; gap: 20px; }
 .hero-summary__icon { flex: 0 0 auto; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--brand-primary); }
@@ -306,9 +306,9 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .server-summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .server-summary-row > span { padding: 12px; display: flex; align-items: center; gap: 7px; border-radius: 7px; background: var(--bg-primary); color: var(--text-secondary); font-size: 11px; }
 .server-summary-row strong { min-width: 2ch; margin-left: auto; color: var(--text-primary); font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; }
-.infrastructure-summary-card { display: flex; flex-direction: column; overflow: hidden; }
+.infrastructure-summary-card { display: flex; flex-direction: column; }
 .infrastructure-summary-card .server-summary-row { flex: 0 0 auto; }
-.infrastructure-summary-list { min-height: 0; flex: 1; align-content: start; overflow: hidden; }
+.infrastructure-summary-list { align-content: start; }
 .compact-list.infrastructure-summary-list > a { min-height: 52px; padding-block: 8px; }
 .infrastructure-summary-list > a > svg { flex: 0 0 auto; }
 .infrastructure-summary-list .infrastructure-summary-more { min-height: 36px; justify-content: flex-end; color: var(--brand-primary); font-size: 11px; font-weight: 750; }
@@ -355,7 +355,42 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .work-list { display: grid; }.work-list article { padding: 13px 0; display: grid; grid-template-columns: 48px 1fr; gap: 12px; border-bottom: 1px solid var(--border-color); }.work-list article:last-child { border-bottom: 0; }.work-list time { padding-top: 4px; color: var(--text-muted); font-size: 10px; }.work-list article > span { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 9px; }.work-list small { grid-column: 1 / -1; color: var(--text-secondary); line-height: 1.5; }
 .wiki-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }.wiki-card { padding: 18px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); text-align: left; cursor: pointer; }.wiki-card:hover { border-color: var(--brand-accent); }.wiki-card > div { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 10px; }.wiki-card h3 { margin: 18px 0 7px; font-size: 15px; }.wiki-card p { min-height: 42px; color: var(--text-secondary); font-size: 11px; line-height: 1.6; }.wiki-card small { color: var(--text-muted); }
 .chat-shell { min-height: 460px; display: flex; flex-direction: column; gap: 14px; }.chat-message { display: flex; gap: 10px; }.chat-message > svg { flex: 0 0 auto; width: 34px; height: 34px; padding: 8px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-primary); }.chat-message > div { max-width: 760px; padding: 14px; border-radius: 8px; background: var(--bg-primary); }.chat-message strong { font-size: 12px; }.chat-message p { margin: 7px 0 0; }.source-list { margin-top: 12px; display: grid; gap: 5px; }.source-list small { color: var(--text-muted); }.source-list :is(button, a) { padding: 8px; display: flex; gap: 6px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); color: var(--brand-primary); cursor: pointer; }.source-list svg { width: 14px; }.chat-input { margin-top: auto; display: grid; grid-template-columns: 1fr auto; gap: 8px; }.chat-input input { min-height: 44px; padding: 0 13px; }
-.wiki-chat-shell { min-height: 560px; }.wiki-chat-shell .chat-message--user { flex-direction: row-reverse; }.wiki-chat-shell .chat-message--user > svg { background: var(--brand-primary); color: white; }.wiki-chat-shell .chat-message--user > div { margin-left: auto; background: var(--brand-primary); color: white; }.wiki-chat-answer { white-space: pre-line; line-height: 1.7; }.wiki-chat-loading p { display: flex; align-items: center; gap: 7px; }.wiki-chat-loading p svg { width: 16px; animation: spin 1s linear infinite; }.source-list a > span { display: grid; gap: 2px; }.source-list a > span strong { font-size: 13px; }.wiki-chat-suggestions { display: grid; gap: 7px; }.wiki-chat-suggestions button { padding: 10px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-primary); text-align: left; line-height: 1.45; cursor: pointer; }.wiki-chat-suggestions button:hover { border-color: var(--brand-primary); color: var(--brand-primary); }.wiki-chat-suggestions button:disabled { opacity: .55; cursor: default; }
+.chat-shell.wiki-chat-shell {
+  height: clamp(300px, calc(100dvh - 280px), 560px);
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.wiki-chat-messages {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-inline-end: 4px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.wiki-chat-messages:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.wiki-chat-messages > .chat-message { flex: none; }
+.wiki-chat-messages .chat-message > div { min-width: 0; overflow-wrap: anywhere; }
+.wiki-chat-messages .chat-message--user p { white-space: pre-wrap; }
+.wiki-chat-shell .chat-input { margin-top: 0; align-items: end; }
+.wiki-chat-shell .chat-input textarea {
+  min-width: 0;
+  min-height: 44px;
+  max-height: 136px;
+  padding: 10px 13px;
+  line-height: 1.5;
+  overflow-y: auto;
+  resize: none;
+}
+.wiki-chat-shell .chat-input .button { min-height: 44px; }
+.wiki-chat-shell .chat-message--user { flex-direction: row-reverse; }.wiki-chat-shell .chat-message--user > svg { background: var(--brand-primary); color: white; }.wiki-chat-shell .chat-message--user > div { margin-left: auto; background: var(--brand-primary); color: white; }.wiki-chat-answer { white-space: pre-line; line-height: 1.7; }.wiki-chat-loading p { display: flex; align-items: center; gap: 7px; }.wiki-chat-loading p svg { width: 16px; animation: spin 1s linear infinite; }.source-list a > span { display: grid; gap: 2px; }.source-list a > span strong { font-size: 13px; }.wiki-chat-suggestions { display: grid; gap: 7px; }.wiki-chat-suggestions button { padding: 10px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-primary); text-align: left; line-height: 1.45; cursor: pointer; }.wiki-chat-suggestions button:hover { border-color: var(--brand-primary); color: var(--brand-primary); }.wiki-chat-suggestions button:disabled { opacity: .55; cursor: default; }
 .developer-list > :is(button, a) { padding: 15px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); text-align: left; cursor: pointer; }.developer-list > :is(button, a):hover { border-color: var(--brand-accent); }.developer-list > :is(button, a) > span:nth-child(2) { display: grid; gap: 5px; }.developer-list small, .developer-list em { color: var(--text-secondary); font-size: 12px; font-style: normal; }.code-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; color: var(--brand-primary); background: var(--brand-soft); }
 .developer-stats { margin-bottom: 14px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }.developer-stats span { padding: 8px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 11px; }.developer-stats strong { margin-left: 4px; color: var(--text-primary); font-size: 13px; }.developer-list__status { display: flex; align-items: flex-end; gap: 5px; flex-direction: column; }
 .candidate-card__head { display: flex; justify-content: space-between; align-items: center; }.candidate-grid .section-card > h2 { margin: 18px 0 8px; font-size: 19px; }
@@ -500,6 +535,7 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .detail-page-header__action { flex: 0 0 auto; }
 .detail-summary-grid { margin-bottom: var(--card-gap); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--card-gap); }
 .detail-content-grid { margin-bottom: var(--card-gap); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--card-gap); }
+.page-container > .section-card + :is(.section-card, .detail-content-grid) { margin-block-start: var(--card-gap); }
 .detail-summary-strip { margin-bottom: var(--card-gap); padding: 18px 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); }
 .detail-summary-strip span { display: grid; gap: 6px; }.detail-summary-strip small { color: var(--text-muted); }.detail-summary-strip strong { overflow-wrap: anywhere; }
 .detail-reading-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: var(--card-gap); }
@@ -725,9 +761,6 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
   .dashboard-grid { grid-template-columns: 1fr; }
 }
 
-@media (min-width: 1181px) {
-  .infrastructure-summary-card { height: 388px; }
-}
 
 @media (max-width: 900px) {
   :root { --header-height: 60px; }
