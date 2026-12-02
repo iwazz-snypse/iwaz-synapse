@@ -1,5 +1,5 @@
 import { Bot, FileText, LoaderCircle, Send, Square, UserRound } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { SectionCard, StatusBadge } from '../../components/ui';
 import { askWikiChat, WikiChatRequestError } from '../../services/wikiChatClient';
@@ -11,6 +11,8 @@ interface ChatMessage {
   content: string;
   response?: WikiChatResponse;
 }
+
+const maxQuestionLength = 500;
 
 const suggestedQuestions = [
   '주4.5일제 운영정책 변경 내용을 알려줘',
@@ -40,8 +42,26 @@ export function WikiChatPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const questionRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useLayoutEffect(() => {
+    const input = questionRef.current;
+    const transcript = messagesRef.current;
+    if (!input || !transcript) return;
+
+    const wasAtBottom = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop <= 2;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+    if (wasAtBottom) transcript.scrollTop = transcript.scrollHeight;
+  }, [question]);
+
+  useLayoutEffect(() => {
+    const transcript = messagesRef.current;
+    if (transcript) transcript.scrollTop = transcript.scrollHeight;
+  }, [messages, loading, error]);
 
   const submitQuestion = async (nextQuestion: string) => {
     const trimmed = nextQuestion.trim();
@@ -78,18 +98,36 @@ export function WikiChatPanel() {
     void submitQuestion(question);
   };
 
+  const onQuestionKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  };
+
   return <>
     <SectionCard title="챗봇" description="사내 위키를 기반으로 규정과 업무 절차를 안내합니다.">
-      <div className="chat-shell wiki-chat-shell" aria-live="polite">
-        <div className="chat-message chat-message--assistant"><Bot/><div><strong>위키 안내</strong><p>확인하려는 업무를 자연스럽게 질문해 주세요. 현재 적용 중인 문서를 우선 확인해 안내합니다.</p></div></div>
-        {messages.map((message) => message.role === 'user'
-          ? <div className="chat-message chat-message--user" key={message.id}><UserRound/><div><strong>나</strong><p>{message.content}</p></div></div>
-          : <div className="chat-message chat-message--assistant" key={message.id}><Bot/><div><strong>위키 안내</strong>{message.response && <StatusBadge tone={message.response.confidence === 'grounded' ? 'normal' : 'warning'}>{confidenceLabel(message.response)}</StatusBadge>}<p className="wiki-chat-answer">{message.content}</p>{message.response?.sources.length ? <div className="source-list"><small>참고한 위키</small>{message.response.sources.map((source) => <Link key={source.documentId} to={source.detailUrl}><FileText/><span><strong>{source.title}</strong><small>{source.category} · v{source.version} · {source.status === 'CURRENT' ? '현재 적용' : '이전 버전'}</small><small>{source.department} · 시행 {source.effectiveAt} · 원문 보기</small></span></Link>)}</div> : null}</div></div>
-        )}
-        {loading && <div className="chat-message chat-message--assistant wiki-chat-loading"><Bot/><div><strong>위키 안내</strong><p><LoaderCircle aria-hidden="true"/> 관련 위키를 확인하고 답변을 정리하고 있습니다.</p></div></div>}
-        {error && <div className="chat-message chat-message--assistant"><Bot/><div><strong>위키 안내</strong><StatusBadge tone="danger">오류</StatusBadge><p>{error}</p></div></div>}
+      <div className="chat-shell wiki-chat-shell">
+        <div className="wiki-chat-messages" ref={messagesRef} role="log" aria-label="위키 챗봇 대화" tabIndex={0}>
+          <div className="chat-message chat-message--assistant"><Bot/><div><strong>위키 안내</strong><p>확인하려는 업무를 자연스럽게 질문해 주세요. 현재 적용 중인 문서를 우선 확인해 안내합니다.</p></div></div>
+          {messages.map((message) => message.role === 'user'
+            ? <div className="chat-message chat-message--user" key={message.id}><UserRound/><div><strong>나</strong><p>{message.content}</p></div></div>
+            : <div className="chat-message chat-message--assistant" key={message.id}><Bot/><div><strong>위키 안내</strong>{message.response && <StatusBadge tone={message.response.confidence === 'grounded' ? 'normal' : 'warning'}>{confidenceLabel(message.response)}</StatusBadge>}<p className="wiki-chat-answer">{message.content}</p>{message.response?.sources.length ? <div className="source-list"><small>참고한 위키</small>{message.response.sources.map((source) => <Link key={source.documentId} to={source.detailUrl}><FileText/><span><strong>{source.title}</strong><small>{source.category} · v{source.version} · {source.status === 'CURRENT' ? '현재 적용' : '이전 버전'}</small><small>{source.department} · 시행 {source.effectiveAt} · 원문 보기</small></span></Link>)}</div> : null}</div></div>
+          )}
+          {loading && <div className="chat-message chat-message--assistant wiki-chat-loading"><Bot/><div><strong>위키 안내</strong><p><LoaderCircle aria-hidden="true"/> 관련 위키를 확인하고 답변을 정리하고 있습니다.</p></div></div>}
+          {error && <div className="chat-message chat-message--assistant"><Bot/><div><strong>위키 안내</strong><StatusBadge tone="danger">오류</StatusBadge><p>{error}</p></div></div>}
+        </div>
         <form className="chat-input" onSubmit={onSubmit}>
-          <input value={question} maxLength={500} disabled={loading} onChange={(event) => setQuestion(event.target.value)} placeholder="위키에서 확인할 내용을 질문하세요" aria-label="질문 입력"/>
+          <textarea
+            ref={questionRef}
+            rows={1}
+            value={question}
+            maxLength={maxQuestionLength}
+            readOnly={loading}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={onQuestionKeyDown}
+            placeholder="위키에서 확인할 내용을 질문하세요"
+            aria-label="질문 입력"
+          />
           {loading
             ? <button type="button" className="button button--secondary" onClick={() => abortRef.current?.abort()}><Square/> 중지</button>
             : <button type="submit" className="button button--primary" disabled={!question.trim()}><Send/> 질문하기</button>}
