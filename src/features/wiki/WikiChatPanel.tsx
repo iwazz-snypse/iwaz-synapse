@@ -134,9 +134,19 @@ export function WikiChatPanel() {
         </form>
       </div>
     </SectionCard>
-    <aside className="wiki-sidebar">
-      <SectionCard title="이런 내용을 물어보세요"><div className="wiki-chat-suggestions">{suggestedQuestions.map((suggestion) => <button type="button" key={suggestion} disabled={loading} onClick={() => void submitQuestion(suggestion)}>{suggestion}</button>)}</div></SectionCard>
-      <SectionCard title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 상세 페이지로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard>
+    <aside className="wiki-sidebar wiki-chat-sidebar">
+      <SectionCard className="wiki-chat-suggestions" title="이런 내용을 물어보세요">
+        <select
+          aria-label="추천 질문으로 질문하기"
+          value=""
+          disabled={loading}
+          onChange={(event) => void submitQuestion(event.currentTarget.value)}
+        >
+          <option value="" disabled>추천 질문 선택</option>
+          {suggestedQuestions.map((suggestion) => <option key={suggestion} value={suggestion}>{suggestion}</option>)}
+        </select>
+      </SectionCard>
+      <SectionCard className="wiki-chat-rules" title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 상세 페이지로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard>
     </aside>
   </>;
 }
