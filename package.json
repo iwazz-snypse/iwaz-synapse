@@ -19,7 +19,8 @@
     "wiki:index": "npm run wiki:ingest",
     "wiki:migrate": "node scripts/python-runner.mjs scripts/wiki_index.py --migrate-legacy",
     "wiki:test": "node scripts/python-runner.mjs scripts/wiki_index_test.py",
-    "start": "next start"
+    "start": "next start",
+    "wiki:db:setup": "node scripts/setup-wiki-db.mjs"
   },
   "dependencies": {
     "ai": "^7.0.58",

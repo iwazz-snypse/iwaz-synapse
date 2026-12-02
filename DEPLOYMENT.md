@@ -5,7 +5,7 @@ Next.js가 화면과 위키 조회·챗봇·업로드 API를 함께 실행합니
 ## Neon 설정과 기존 데이터 이관
 
 1. 이 포털 전용 Neon 프로젝트를 만들고 Vercel의 `iwaz-synapse` 프로젝트에 연결합니다.
-2. Neon의 direct 연결로 `db/wiki_snapshot.sql`을 적용합니다. 기존 Railway PostgreSQL에서 이관할 때는 `wiki_snapshot` 테이블만 백업해 Neon으로 가져옵니다. 샘플 데이터로 먼저 검증하세요.
+2. Vercel은 빌드와 테스트가 끝나면 `npm run wiki:db:setup`으로 `db/wiki_snapshot.sql`을 적용합니다. `DATABASE_URL_UNPOOLED`가 있으면 direct 연결을 사용합니다. 기존 Railway PostgreSQL에서 이관할 때는 `wiki_snapshot` 테이블만 백업해 Neon으로 가져옵니다. 샘플 데이터로 먼저 검증하세요.
 3. Vercel의 서버 환경에 Neon의 pooled 연결 문자열을 `DATABASE_URL`로 등록합니다. 스냅샷 업로드를 사용할 경우 접속 계정에 테이블 조회·삽입·갱신 권한이 필요합니다.
 
 기존 행을 새 테이블에 옮기는 예시입니다. 환경변수에 각 직접 연결 주소를 설정하고 운영 데이터에 접근할 수 있는 환경에서 실행합니다.
