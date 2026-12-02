@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '../../app/api/wiki-data/route';
 import { readWikiResource } from '../server/wikiSnapshot';

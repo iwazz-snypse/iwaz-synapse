@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it, vi } from 'vitest';
 import { POST } from '../../app/api/wiki-chat/route';
 import { wikiFixtureContents, wikiFixtureIndex, wikiFixtureSearchIndex } from './wikiFixture';
