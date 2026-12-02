@@ -58,8 +58,9 @@ async function readLocalResource<T extends WikiResource>(resource: T) {
 export async function readWikiResource<T extends WikiResource>(resource: T) {
   if (useLocalFiles()) return readLocalResource(resource);
   const sql = getDatabase();
+  const column: string = resourceColumns[resource];
   const [row] = await sql<{ data: string }[]>`
-    SELECT ${sql(resourceColumns[resource])} AS data FROM wiki_snapshot WHERE snapshot_key = ${snapshotKey}
+    SELECT ${sql(column)} AS data FROM wiki_snapshot WHERE snapshot_key = ${snapshotKey}
   `;
   return row ? JSON.parse(row.data) as WikiSnapshot[T] : null;
 }
