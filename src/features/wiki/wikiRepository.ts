@@ -66,7 +66,7 @@ export function createWikiRepository() {
     groupById = new Map(index.versionGroups.map((group) => [group.versionGroupId, group]));
   }
 
-  export function validateIndex() {
+  function validateIndex() {
     const errors: string[] = [];
     const ids = new Set<string>();
     const categories = new Set(index.categories);
@@ -121,6 +121,7 @@ export function createWikiRepository() {
 export const wikiRepository = createWikiRepository();
 export type WikiRepository = typeof wikiRepository;
 export const initializeWikiRepository = wikiRepository.initialize;
+export const validateIndex = wikiRepository.validate;
 
 export function resetWikiRepository() {
   initializeWikiRepository(emptyIndex, {}, emptySearchIndex);
