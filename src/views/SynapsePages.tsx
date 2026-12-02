@@ -49,22 +49,18 @@ export function DashboardPageV2() {
   return <>
     <PageHeader eyebrow="IWaz Synapse · 업무 현황" title="대시보드" description="오늘 확인할 업무, 서버 자원과 자동화 진행 상황을 한눈에 봅니다."/>
     <div className="insight-metrics"><MetricCard label="오늘 업무" value={today.length} helper={formatMinutes(summary.totalMinutes)} tone="info"/><MetricCard label="자동화 검토" value={activeCandidates.length} helper={`전체 요청 ${requests.length}건`} tone="normal"/><MetricCard label="서버 자산" value={servers.length} helper={`과부하 ${servers.filter((item) => item.resourceStatus === 'OVERLOADED').length}대`} tone="warning"/><MetricCard label="미해결 이슈" value={issues.filter((item) => !item.resolved).length} helper="업무 기록 기준" tone="danger"/></div>
-    <div className="dashboard-grid">
-      <div className="dashboard-column">
-        <SectionCard title="오늘의 업무 흐름" description={`${latestDate} 기록`} action={<Link className="text-button" to="/workspace?view=insights">업무 인사이트 <ArrowRight/></Link>}><div className="work-list">{today.slice(0, 5).map((item) => <article key={item.id}><time>{item.occurredAt.slice(11, 16)}</time><span><StatusBadge tone={item.status === '완료' ? 'normal' : 'warning'}>{item.status}</StatusBadge><strong>{item.title}</strong><small>{item.program} · {item.project} · {item.durationMinutes}분</small></span></article>)}</div></SectionCard>
-        <SectionCard title="최근 위키 업데이트" action={<Link className="text-button" to="/wiki">위키 보기 <ArrowRight/></Link>}><div className="compact-list">{recentWikiDocuments.map((doc) => <Link to={`/wiki/documents/${doc.documentId}`} key={doc.documentId}><BookOpenText/><span><strong>{doc.title}</strong><small>{doc.category} · v{doc.version} · {doc.publishedAt}</small></span></Link>)}</div></SectionCard>
-      </div>
-      <div className="dashboard-column">
-        <SectionCard className="infrastructure-summary-card" title="인프라 현황" description="현재 자원 상태를 5초 간격으로 갱신합니다." action={<Link className="text-button" to="/infrastructure?view=status&mode=resources">자원 현황 <ArrowRight/></Link>}>
-          <div className="server-summary-row"><span><i className="dot dot--normal"/> 여유·보통 <strong>{servers.filter((s) => ['AVAILABLE', 'NORMAL'].includes(s.resourceStatus)).length}</strong></span><span><i className="dot dot--warning"/> 주의 <strong>{servers.filter((s) => s.resourceStatus === 'WARNING').length}</strong></span><span><i className="dot dot--danger"/> 과부하·측정 불가 <strong>{servers.filter((s) => ['OVERLOADED', 'UNAVAILABLE'].includes(s.resourceStatus)).length}</strong></span></div>
-          <div className="compact-list infrastructure-summary-list">
-            {visibleAttentionServers.map((server) => <Link to={`/infrastructure/servers/${server.id}`} key={server.id}><AlertTriangle/><span><strong>{server.equipmentName}</strong><small>{server.resourceStatus === 'UNAVAILABLE' ? '자원 측정 불가' : server.resourceStatus === 'OVERLOADED' ? '현재 자원 사용률 확인 필요' : '자원 상태 주의'} · {server.primaryOwner}</small></span></Link>)}
-            {visibleAttentionServers.length === 0 && <p className="infrastructure-summary-empty">현재 확인이 필요한 서버가 없습니다.</p>}
-            {additionalAttentionCount > 0 && <Link className="infrastructure-summary-more" to="/infrastructure?view=status&mode=resources">추가 {additionalAttentionCount}건 더 보기 <ArrowRight/></Link>}
-          </div>
-        </SectionCard>
-        <SectionCard title="자동화 검토" action={<Link className="text-button" to="/workspace?view=candidates">후보 보기 <ArrowRight/></Link>}><div className="compact-list">{activeCandidates.slice(0, 3).map((item) => <Link to="/workspace?view=candidates" key={item.id}><Workflow/><span><strong>{item.name}</strong><small>{item.project} · 예상 절감 {item.estimatedSavingMinutes}분</small></span></Link>)}</div></SectionCard>
-      </div>
+    <div className="dashboard-grid dashboard-overview">
+      <SectionCard title="오늘의 업무 흐름" description={`${latestDate} 기록`} action={<Link className="text-button" to="/workspace?view=insights">업무 인사이트 <ArrowRight/></Link>}><div className="work-list">{today.slice(0, 5).map((item) => <article key={item.id}><time>{item.occurredAt.slice(11, 16)}</time><span><StatusBadge tone={item.status === '완료' ? 'normal' : 'warning'}>{item.status}</StatusBadge><strong>{item.title}</strong><small>{item.program} · {item.project} · {item.durationMinutes}분</small></span></article>)}</div></SectionCard>
+      <SectionCard className="infrastructure-summary-card" title="인프라 현황" description="현재 자원 상태를 5초 간격으로 갱신합니다." action={<Link className="text-button" to="/infrastructure?view=status&mode=resources">자원 현황 <ArrowRight/></Link>}>
+        <div className="server-summary-row"><span><i className="dot dot--normal"/> 여유·보통 <strong>{servers.filter((s) => ['AVAILABLE', 'NORMAL'].includes(s.resourceStatus)).length}</strong></span><span><i className="dot dot--warning"/> 주의 <strong>{servers.filter((s) => s.resourceStatus === 'WARNING').length}</strong></span><span><i className="dot dot--danger"/> 과부하·측정 불가 <strong>{servers.filter((s) => ['OVERLOADED', 'UNAVAILABLE'].includes(s.resourceStatus)).length}</strong></span></div>
+        <div className="compact-list infrastructure-summary-list">
+          {visibleAttentionServers.map((server) => <Link to={`/infrastructure/servers/${server.id}`} key={server.id}><AlertTriangle/><span><strong>{server.equipmentName}</strong><small>{server.resourceStatus === 'UNAVAILABLE' ? '자원 측정 불가' : server.resourceStatus === 'OVERLOADED' ? '현재 자원 사용률 확인 필요' : '자원 상태 주의'} · {server.primaryOwner}</small></span></Link>)}
+          {visibleAttentionServers.length === 0 && <p className="infrastructure-summary-empty">현재 확인이 필요한 서버가 없습니다.</p>}
+          {additionalAttentionCount > 0 && <Link className="infrastructure-summary-more" to="/infrastructure?view=status&mode=resources">추가 {additionalAttentionCount}건 더 보기 <ArrowRight/></Link>}
+        </div>
+      </SectionCard>
+      <SectionCard title="최근 위키 업데이트" action={<Link className="text-button" to="/wiki">위키 보기 <ArrowRight/></Link>}><div className="compact-list">{recentWikiDocuments.map((doc) => <Link to={`/wiki/documents/${doc.documentId}`} key={doc.documentId}><BookOpenText/><span><strong>{doc.title}</strong><small>{doc.category} · v{doc.version} · {doc.publishedAt}</small></span></Link>)}</div></SectionCard>
+      <SectionCard title="자동화 검토" action={<Link className="text-button" to="/workspace?view=candidates">후보 보기 <ArrowRight/></Link>}><div className="compact-list">{activeCandidates.slice(0, 3).map((item) => <Link to="/workspace?view=candidates" key={item.id}><Workflow/><span><strong>{item.name}</strong><small>{item.project} · 예상 절감 {item.estimatedSavingMinutes}분</small></span></Link>)}</div></SectionCard>
     </div>
   </>;
 }
