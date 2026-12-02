@@ -5,7 +5,7 @@ import { useTheme } from './hooks/useTheme';
 import { initialNotifications } from './mocks/notifications.mock';
 import { AppDataProvider } from './providers/AppDataProvider';
 import { WikiDataProvider } from './features/wiki/WikiDataProvider';
-import { AutomationRequestDetailPage, DeveloperErrorFormPage, DeveloperPostDetailPage, ServerDetailPage, WikiDocumentDetailPage } from './pages/DetailPages';
+import { AutomationRequestDetailPage, DeveloperErrorFormPage, DeveloperPostDetailPage, ServerDetailPage, WikiDocumentDetailPage } from './views/DetailPages';
 import {
   WorkspacePageV2,
   DashboardPageV2,
@@ -14,7 +14,7 @@ import {
   MyPageV2,
   NotificationsPageV2,
   WikiPageV2
-} from './pages/SynapsePages';
+} from './views/SynapsePages';
 
 export function App() {
   const { theme, themePreference, setThemePreference, toggleTheme } = useTheme();
