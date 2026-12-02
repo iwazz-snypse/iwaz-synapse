@@ -445,6 +445,20 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .mini-list strong { font-size: 13px; line-height: 1.45; }
 .mini-list small { color: var(--text-secondary); font-size: 11px; }
 .wiki-chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; align-items: start; gap: var(--card-gap); }
+
+@media (min-width: 901px) {
+  .wiki-chat-layout { align-items: stretch; }
+  .wiki-chat-layout > .section-card {
+    display: flex;
+    flex-direction: column;
+    contain: size;
+  }
+  .wiki-chat-layout > .section-card > .section-card__header { flex-shrink: 0; }
+  .wiki-chat-layout .wiki-chat-shell {
+    flex: 1;
+    height: auto;
+  }
+}
 .grounding-rules { display: grid; gap: 14px; }
 .grounding-rules > p { margin: 0; color: var(--text-secondary); line-height: 1.65; }
 .grounding-rules > span { padding-top: 13px; display: grid; gap: 4px; border-top: 1px solid var(--border-color); }
