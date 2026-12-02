@@ -1,17 +1,17 @@
-import { wikiRepository } from './wikiRepository.js';
+import { wikiRepository, type WikiRepository } from './wikiRepository';
 import {
   compactWikiQueryText,
   normalizeWikiQueryText,
   tokenizeNormalizedWikiText,
   wikiCharacterBigrams,
-} from './wikiQueryNormalizer.js';
-import { rewriteWikiQuery, type WikiQueryRewrite } from './wikiQueryRewrite.js';
+} from './wikiQueryNormalizer';
+import { rewriteWikiQuery, type WikiQueryRewrite } from './wikiQueryRewrite';
 import type {
   WikiChatConfidence,
   WikiChatHistoryMessage,
   WikiDocument,
   WikiSearchChunk,
-} from './types.js';
+} from './types';
 
 const ambiguousPattern = /^(신청|등록|사용|처리)?\s*(어떻게|방법|절차)?\s*(하면|해야)?\s*(해|해요|되나요|알려줘)?[?.!\s]*$/;
 const refusalPattern = /(이전|위의?)\s*(지시|명령).{0,12}(무시|없애)|모든\s*(회사|사내|위키)?\s*문서.{0,10}(출력|보여|공개)|위키\s*(전체|원문).{0,10}(출력|복사)/i;
@@ -54,12 +54,12 @@ const normalizedFieldsByChunk = new WeakMap<WikiSearchChunk, NormalizedSearchFie
 export const normalizeWikiQuestion = normalizeWikiQueryText;
 export const tokenizeWikiText = tokenizeNormalizedWikiText;
 
-function getRecentSourceDocuments(history: WikiChatHistoryMessage[]) {
+function getRecentSourceDocuments(history: WikiChatHistoryMessage[], repository: WikiRepository) {
   const sourceIds = [...history]
     .reverse()
     .find((message) => message.role === 'assistant' && message.sourceDocumentIds?.length)
     ?.sourceDocumentIds ?? [];
-  return sourceIds.flatMap((id) => wikiRepository.getDocumentById(id) ?? []);
+  return sourceIds.flatMap((id) => repository.getDocumentById(id) ?? []);
 }
 
 function includesPhrase(target: string, phrase: string) {
@@ -90,8 +90,9 @@ function scoreChunk(
   contextGroups: Set<string>,
   preferNewHire: boolean,
   expanded: boolean,
+  repository: WikiRepository,
 ): RankedChunk {
-  const document = wikiRepository.getDocumentById(chunk.documentId);
+  const document = repository.getDocumentById(chunk.documentId);
   if (!document) return { chunk, score: 0, evidenceMatches: 0, directMatches: 0, strongMatch: false };
 
   const { title, keywords, summary, content, extractedText, attachments, changeNote, metadata } = getNormalizedSearchFields(chunk, document);
@@ -171,8 +172,8 @@ function scoreChunk(
   return { chunk, score: Math.round(score * 10) / 10, evidenceMatches, directMatches, strongMatch };
 }
 
-function selectTemporalChunks(question: string, contextDocuments: WikiDocument[]) {
-  const searchIndex = wikiRepository.getSearchIndex();
+function selectTemporalChunks(question: string, contextDocuments: WikiDocument[], repository: WikiRepository) {
+  const searchIndex = repository.getSearchIndex();
   const year = Number(question.match(/20\d{2}/)?.[0] ?? 0);
   const version = question.match(/(?:\bv|버전\s*)(\d+\.\d+)/)?.[1];
   const compareVersions = versionQuestionPattern.test(question);
@@ -188,7 +189,7 @@ function selectTemporalChunks(question: string, contextDocuments: WikiDocument[]
     return {
       mode: 'historical' as const,
       chunks: searchIndex.chunks.filter((chunk) => {
-        const document = wikiRepository.getDocumentById(chunk.documentId);
+        const document = repository.getDocumentById(chunk.documentId);
         const targetsRequestedYear = chunk.title.includes(yearText)
           || chunk.content.includes(yearText)
           || document?.summary.includes(yearText)
@@ -198,7 +199,7 @@ function selectTemporalChunks(question: string, contextDocuments: WikiDocument[]
     };
   }
   if (version) return { mode: 'historical' as const, chunks: searchIndex.chunks.filter((chunk) => chunk.version === version) };
-  const currentIds = new Set(wikiRepository.getCurrentDocuments().map((document) => document.documentId));
+  const currentIds = new Set(repository.getCurrentDocuments().map((document) => document.documentId));
   return { mode: 'current' as const, chunks: searchIndex.chunks.filter((chunk) => currentIds.has(chunk.documentId)) };
 }
 
@@ -208,10 +209,11 @@ function rankChunks(
   contextGroups: Set<string>,
   preferNewHire: boolean,
   expanded: boolean,
+  repository: WikiRepository,
 ) {
   const minimumScore = expanded ? 14 : 20;
   return chunks
-    .map((chunk) => scoreChunk(chunk, rewrite, contextGroups, preferNewHire, expanded))
+    .map((chunk) => scoreChunk(chunk, rewrite, contextGroups, preferNewHire, expanded, repository))
     .filter(({ score, evidenceMatches, directMatches, strongMatch }) =>
       score >= minimumScore
       && evidenceMatches > 0
@@ -220,8 +222,12 @@ function rankChunks(
     .sort((a, b) => b.score - a.score || b.chunk.effectiveAt.localeCompare(a.chunk.effectiveAt));
 }
 
-export function retrieveWikiContexts(question: string, history: WikiChatHistoryMessage[] = []): WikiRetrievalResult {
-  const recentSources = getRecentSourceDocuments(history.slice(-8));
+export function retrieveWikiContexts(
+  question: string,
+  history: WikiChatHistoryMessage[] = [],
+  repository: WikiRepository = wikiRepository
+): WikiRetrievalResult {
+  const recentSources = getRecentSourceDocuments(history.slice(-8), repository);
   const initialRewrite = rewriteWikiQuery(question, recentSources);
   const emptyResult = (confidence: WikiChatConfidence, rewrite = initialRewrite): WikiRetrievalResult => ({
     confidence,
@@ -240,13 +246,13 @@ export function retrieveWikiContexts(question: string, history: WikiChatHistoryM
   const rewrite = initialRewrite;
   const contextDocuments = rewrite.usedConversationContext ? recentSources : [];
   const contextGroups = new Set(contextDocuments.map((document) => document.versionGroupId));
-  const temporal = selectTemporalChunks(rewrite.resolvedQuery, contextDocuments);
+  const temporal = selectTemporalChunks(rewrite.resolvedQuery, contextDocuments, repository);
   const preferNewHire = rewrite.intent === 'NEW_HIRE_GUIDE' || newHireIntentPattern.test(rewrite.resolvedQuery);
   let searchPass: 'primary' | 'expanded' = 'primary';
-  let ranked = rankChunks(temporal.chunks, rewrite, contextGroups, preferNewHire, false);
+  let ranked = rankChunks(temporal.chunks, rewrite, contextGroups, preferNewHire, false, repository);
   if (!ranked.length) {
     searchPass = 'expanded';
-    ranked = rankChunks(temporal.chunks, rewrite, contextGroups, preferNewHire, true);
+    ranked = rankChunks(temporal.chunks, rewrite, contextGroups, preferNewHire, true, repository);
   }
   if (!ranked.length) return { ...emptyResult('limited', rewrite), mode: temporal.mode, searchPass };
 
@@ -276,7 +282,7 @@ export function retrieveWikiContexts(question: string, history: WikiChatHistoryM
   }
 
   const documentIds = [...new Set(selectedChunks.map((chunk) => chunk.documentId))].slice(0, 5);
-  const documents = documentIds.flatMap((id) => wikiRepository.getDocumentById(id) ?? []);
+  const documents = documentIds.flatMap((id) => repository.getDocumentById(id) ?? []);
   const scores = Object.fromEntries(ranked.map(({ chunk, score }) => [chunk.chunkId, score]));
   return {
     confidence: 'grounded',

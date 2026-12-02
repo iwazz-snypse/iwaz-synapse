@@ -1,19 +1,21 @@
-# IWaz Synapse Frontend
+# IWaz Synapse
 
-사내 업무지원 포털의 React/Vite 프론트엔드입니다.
+사내 업무지원 포털입니다. Next.js에서 화면과 위키 API를 실행하고 Neon PostgreSQL에 위키 데이터를 저장합니다.
 
 ## 실행
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
+
+기본 주소는 `http://localhost:3000`입니다.
 
 ## 검증
 
 ```bash
 npm run build
-npm test -- --run
+npm test
 ```
 
 ## 화면 구성

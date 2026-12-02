@@ -17,9 +17,9 @@ RESOURCE_FILES = {
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Upload a generated wiki snapshot to the Railway API.")
-    parser.add_argument("--input", type=Path, default=Path("public/wiki-data"), help="Generated index directory.")
-    parser.add_argument("--api-base-url", default=os.environ.get("IWAZ_WIKI_API_BASE_URL"), help="Railway API base URL.")
+    parser = argparse.ArgumentParser(description="Upload a generated wiki snapshot to the Next.js API.")
+    parser.add_argument("--input", type=Path, default=Path(".wiki-data"), help="Generated index directory.")
+    parser.add_argument("--api-base-url", default=os.environ.get("IWAZ_WIKI_API_BASE_URL"), help="Next.js API base URL.")
     parser.add_argument(
         "--ingest-key",
         default=os.environ.get("IWAZ_WIKI_INGEST_KEY") or os.environ.get("WIKI_INGEST_KEY"),

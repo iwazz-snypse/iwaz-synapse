@@ -1,4 +1,4 @@
-import type { WikiAudience, WikiDocument, WikiVersionGroup } from './types.js';
+import type { WikiAudience, WikiDocument, WikiVersionGroup } from './types';
 
 export const WIKI_PAGE_SIZE = 10;
 

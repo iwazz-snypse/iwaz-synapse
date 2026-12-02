@@ -1,6 +1,6 @@
-import { expandWikiDomainAliases } from './wikiDomainAliases.js';
-import { normalizeWikiQueryText, tokenizeNormalizedWikiText } from './wikiQueryNormalizer.js';
-import type { WikiDocument } from './types.js';
+import { expandWikiDomainAliases } from './wikiDomainAliases';
+import { normalizeWikiQueryText, tokenizeNormalizedWikiText } from './wikiQueryNormalizer';
+import type { WikiDocument } from './types';
 
 export type WikiQueryIntent = 'POLICY_LOOKUP' | 'POLICY_PROCEDURE' | 'POLICY_CHANGE' | 'HISTORICAL_LOOKUP' | 'NEW_HIRE_GUIDE' | 'GENERAL_LOOKUP';
 

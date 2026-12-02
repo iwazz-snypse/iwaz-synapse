@@ -9,9 +9,9 @@ initializeWikiRepository(wikiFixtureIndex, wikiFixtureContents, wikiFixtureSearc
 const originalFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
-  const payload = url.endsWith('/wiki-data/index.json') ? wikiFixtureIndex
-    : url.endsWith('/wiki-data/documentContents.json') ? wikiFixtureContents
-      : url.endsWith('/wiki-data/searchIndex.json') ? wikiFixtureSearchIndex
+  const payload = url.endsWith('/api/wiki-data?resource=index') ? wikiFixtureIndex
+    : url.endsWith('/api/wiki-data?resource=documentContents') ? wikiFixtureContents
+      : url.endsWith('/api/wiki-data?resource=searchIndex') ? wikiFixtureSearchIndex
         : null;
   if (payload) return Promise.resolve(new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } }));
   return originalFetch(input, init);

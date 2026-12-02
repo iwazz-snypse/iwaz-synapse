@@ -1,4 +1,4 @@
-import { compactWikiQueryText, normalizeWikiQueryText } from './wikiQueryNormalizer.js';
+import { compactWikiQueryText, normalizeWikiQueryText } from './wikiQueryNormalizer';
 
 export interface WikiDomainAliasGroup {
   concept: string;

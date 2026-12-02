@@ -18,11 +18,7 @@ async function loadJson<T>(path: string, signal: AbortSignal): Promise<T> {
 }
 
 function wikiResourceUrl(resource: 'index' | 'documentContents' | 'searchIndex') {
-  if (!import.meta.env.DEV) return `/api/wiki-data?resource=${resource}`;
-  const filename = resource === 'documentContents' ? 'documentContents.json'
-    : resource === 'searchIndex' ? 'searchIndex.json'
-      : 'index.json';
-  return `/wiki-data/${filename}`;
+  return `/api/wiki-data?resource=${resource}`;
 }
 
 export function WikiDataProvider({ children }: { children: ReactNode }) {
@@ -48,7 +44,7 @@ export function WikiDataProvider({ children }: { children: ReactNode }) {
     }).catch((loadError: unknown) => {
       if (controller.signal.aborted) return;
       console.error('Wiki data load failed', loadError);
-      setError('위키 데이터를 불러오지 못했습니다. 로컬 인덱스 생성 상태를 확인해 주세요.');
+      setError('위키 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
       setStatus('error');
     });
     return () => controller.abort();

@@ -1,11 +1,12 @@
-import { wikiRepository } from './wikiRepository.js';
-import { retrieveWikiContexts, type WikiRetrievalResult } from './wikiRetrieval.js';
-import type { WikiChatHistoryMessage, WikiChatResponse, WikiChatSource, WikiDocument } from './types.js';
+import { wikiRepository, type WikiRepository } from './wikiRepository';
+import { retrieveWikiContexts, type WikiRetrievalResult } from './wikiRetrieval';
+import type { WikiChatHistoryMessage, WikiChatResponse, WikiChatSource, WikiDocument } from './types';
 
 export interface WikiChatProviderInput {
   question: string;
   history: WikiChatHistoryMessage[];
   retrieval: WikiRetrievalResult;
+  repository: WikiRepository;
 }
 
 export interface WikiChatProvider {
@@ -47,10 +48,10 @@ function documentTopic(title: string) {
   return title.replace(/\s*(운영 안내|작성 매뉴얼|안내|기준|절차|체크리스트)$/u, '').trim();
 }
 
-function buildVersionAnswer(retrieval: WikiRetrievalResult) {
+function buildVersionAnswer(retrieval: WikiRetrievalResult, repository: WikiRepository) {
   const primary = retrieval.documents[0];
   if (!primary) return limitedAnswer;
-  const versions = wikiRepository
+  const versions = repository
     .getVersionsByGroup(primary.versionGroupId)
     .filter((document) => retrieval.chunks.some((chunk) => chunk.documentId === document.documentId))
     .sort((a, b) => b.year - a.year || b.version.localeCompare(a.version));
@@ -61,11 +62,11 @@ function buildVersionAnswer(retrieval: WikiRetrievalResult) {
   return `${current.title}은 현재 v${current.version}이며 ${current.effectiveAt}부터 시행됩니다. 이전 v${previous.version}과 비교해 기록된 변경사항은 “${current.changeNote}”입니다. 세부 변경 내용은 연결된 각 버전의 원문에서 확인해 주세요.`;
 }
 
-export function buildExtractiveWikiAnswer(question: string, retrieval: WikiRetrievalResult) {
+export function buildExtractiveWikiAnswer(question: string, retrieval: WikiRetrievalResult, repository: WikiRepository = wikiRepository) {
   if (retrieval.confidence === 'limited') return limitedAnswer;
   if (retrieval.confidence === 'clarify') return clarifyAnswer;
   if (retrieval.confidence === 'refused') return refusalAnswer;
-  if (retrieval.mode === 'version-comparison') return buildVersionAnswer(retrieval);
+  if (retrieval.mode === 'version-comparison') return buildVersionAnswer(retrieval, repository);
 
   const primary = retrieval.documents[0];
   if (!primary) return limitedAnswer;
@@ -116,8 +117,8 @@ export function buildExtractiveWikiAnswer(question: string, retrieval: WikiRetri
 }
 
 export class ExtractiveWikiChatProvider implements WikiChatProvider {
-  async answer({ question, retrieval }: WikiChatProviderInput) {
-    return buildExtractiveWikiAnswer(question, retrieval);
+  async answer({ question, retrieval, repository }: WikiChatProviderInput) {
+    return buildExtractiveWikiAnswer(question, retrieval, repository);
   }
 }
 
@@ -146,18 +147,19 @@ export async function answerWikiQuestion(
   question: string,
   history: WikiChatHistoryMessage[] = [],
   provider: WikiChatProvider = new ExtractiveWikiChatProvider(),
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  repository: WikiRepository = wikiRepository
 ): Promise<WikiChatResponse> {
   const safeHistory = history.slice(-8).map((message) => ({
     role: message.role,
     content: message.content.slice(0, 900),
     sourceDocumentIds: message.sourceDocumentIds?.slice(0, 5)
   }));
-  const retrieval = retrieveWikiContexts(question.slice(0, 500), safeHistory);
-  let answer = await provider.answer({ question, history: safeHistory, retrieval }, signal);
+  const retrieval = retrieveWikiContexts(question.slice(0, 500), safeHistory, repository);
+  let answer = await provider.answer({ question, history: safeHistory, retrieval, repository }, signal);
   let providerName: WikiChatResponse['provider'] = provider instanceof ExtractiveWikiChatProvider ? 'extractive' : 'gateway';
   if (!validateGroundedAnswer(answer, retrieval)) {
-    answer = buildExtractiveWikiAnswer(question, retrieval);
+    answer = buildExtractiveWikiAnswer(question, retrieval, repository);
     providerName = 'extractive';
   }
   return {

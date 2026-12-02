@@ -1,40 +1,54 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import wikiDataFunction from '../../api/wiki-data';
+import { GET } from '../../app/api/wiki-data/route';
+import { readWikiResource } from '../server/wikiSnapshot';
+import { wikiFixtureIndex } from './wikiFixture';
 
-const runtime = globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } };
-const originalBaseUrl = runtime.process?.env?.RAILWAY_API_BASE_URL;
-const originalReadKey = runtime.process?.env?.WIKI_READ_KEY;
+vi.mock('../server/wikiSnapshot', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../server/wikiSnapshot')>(),
+  readWikiResource: vi.fn()
+}));
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  if (runtime.process?.env) {
-    runtime.process.env.RAILWAY_API_BASE_URL = originalBaseUrl;
-    runtime.process.env.WIKI_READ_KEY = originalReadKey;
-  }
-});
+afterEach(() => vi.resetAllMocks());
 
-describe('wiki data server proxy', () => {
-  it('proxies an allowed resource without exposing the Railway secret', async () => {
-    runtime.process!.env!.RAILWAY_API_BASE_URL = 'https://wiki-api.up.railway.app';
-    runtime.process!.env!.WIKI_READ_KEY = 'private-read-key';
-    const railwayFetch = vi.fn(async (_url: string, init?: RequestInit) => {
-      expect(init?.headers).toMatchObject({ 'X-Wiki-Read-Key': 'private-read-key' });
-      return Response.json({ dataset: { documentCount: 81 } });
-    });
-    vi.stubGlobal('fetch', railwayFetch);
-
-    const response = await wikiDataFunction.fetch(new Request('https://iwaz-synapse.vercel.app/api/wiki-data?resource=index'));
+describe('wiki data route', () => {
+  it('returns the requested snapshot resource with private caching headers', async () => {
+    const fixture = wikiFixtureIndex;
+    vi.mocked(readWikiResource).mockResolvedValue(fixture);
+    const response = await GET(new Request('http://localhost/api/wiki-data?resource=index'));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ dataset: { documentCount: 81 } });
-    expect(railwayFetch).toHaveBeenCalledWith(
-      'https://wiki-api.up.railway.app/api/v1/wiki/snapshot/index',
-      expect.any(Object)
-    );
-    expect(JSON.stringify([...response.headers])).not.toContain('private-read-key');
+    expect(await response.json()).toEqual(fixture);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(readWikiResource).toHaveBeenCalledWith('index');
   });
 
-  it('rejects unsupported resources and methods', async () => {
-    expect((await wikiDataFunction.fetch(new Request('http://localhost/api/wiki-data?resource=other'))).status).toBe(400);
-    expect((await wikiDataFunction.fetch(new Request('http://localhost/api/wiki-data?resource=index', { method: 'POST' }))).status).toBe(405);
+  it('rejects unsupported resources before querying the store', async () => {
+    expect((await GET(new Request('http://localhost/api/wiki-data?resource=constructor'))).status).toBe(400);
+    expect(readWikiResource).not.toHaveBeenCalled();
+  });
+
+  it('returns an unavailable response for a missing or unreachable snapshot', async () => {
+    vi.mocked(readWikiResource).mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('DB unavailable'));
+    const request = new Request('http://localhost/api/wiki-data?resource=index');
+    expect((await GET(request)).status).toBe(503);
+    expect((await GET(request)).status).toBe(503);
+  });
+});
+
+describe('wiki snapshot upload', () => {
+  it('requires the ingest key before validating the payload', async () => {
+    const { PUT } = await import('../../app/api/v1/wiki/snapshot/route');
+    const url = 'http://localhost/api/v1/wiki/snapshot';
+    vi.stubEnv('WIKI_INGEST_KEY', 'fixture-upload-key');
+    try {
+      expect((await PUT(new Request(url, { method: 'PUT', body: '{}' }))).status).toBe(401);
+      const response = await PUT(new Request(url, {
+        method: 'PUT',
+        headers: { 'X-Wiki-Ingest-Key': 'fixture-upload-key' },
+        body: '{}'
+      }));
+      expect(response.status).toBe(400);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

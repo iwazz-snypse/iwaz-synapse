@@ -15,7 +15,7 @@ import pdfplumber
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(__file__).resolve().parents[3] / "wiki-data" / "prototype-wiki-data"
-PUBLIC_TARGET = PROJECT_ROOT / "public" / "wiki-data"
+PUBLIC_TARGET = PROJECT_ROOT / ".wiki-data" / "legacy-assets"
 DATA_TARGET = PROJECT_ROOT / "src" / "features" / "wiki" / "data"
 ALLOWED_CATEGORIES = (
     "사내 공지",

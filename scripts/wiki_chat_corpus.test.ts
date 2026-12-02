@@ -5,7 +5,7 @@ import { initializeWikiRepository, wikiRepository } from '../src/features/wiki/w
 import { retrieveWikiContexts } from '../src/features/wiki/wikiRetrieval';
 import type { WikiDatasetIndex, WikiDocumentContent, WikiSearchIndex } from '../src/features/wiki/types';
 
-const dataDirectory = resolve(process.cwd(), 'public/wiki-data');
+const dataDirectory = resolve(process.cwd(), '.wiki-data');
 const readJson = <T,>(filename: string) => JSON.parse(readFileSync(resolve(dataDirectory, filename), 'utf8')) as T;
 
 const naturalQuestionCases: ReadonlyArray<readonly [string, string]> = [

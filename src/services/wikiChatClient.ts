@@ -1,4 +1,3 @@
-import { answerWikiQuestion } from '../features/wiki/wikiChatEngine';
 import type { WikiChatHistoryMessage, WikiChatResponse } from '../features/wiki/types';
 
 export class WikiChatRequestError extends Error {
@@ -12,9 +11,6 @@ export async function askWikiChat(
   history: WikiChatHistoryMessage[],
   signal?: AbortSignal
 ): Promise<WikiChatResponse> {
-  if (import.meta.env.DEV) {
-    return answerWikiQuestion(question, history, undefined, signal);
-  }
   let response: Response;
   try {
     response = await fetch('/api/wiki-chat', {

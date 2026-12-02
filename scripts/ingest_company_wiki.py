@@ -175,7 +175,7 @@ class Extraction:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Read an external company-board export and create a browser-safe wiki index.")
     parser.add_argument("--source", type=Path, help="External board export directory (or IWAZ_WIKI_SOURCE_DIR).")
-    parser.add_argument("--output", type=Path, default=Path("public/wiki-data"), help="Generated index directory.")
+    parser.add_argument("--output", type=Path, default=Path(".wiki-data"), help="Generated index directory.")
     parser.add_argument("--audience-overrides", type=Path, default=Path("config/wiki/audience-overrides.json"), help="Manual audience decisions.")
     return parser.parse_args()
 
