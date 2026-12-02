@@ -390,7 +390,12 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
   resize: none;
 }
 .wiki-chat-shell .chat-input .button { min-height: 44px; }
-.wiki-chat-shell .chat-message--user { flex-direction: row-reverse; }.wiki-chat-shell .chat-message--user > svg { background: var(--brand-primary); color: white; }.wiki-chat-shell .chat-message--user > div { margin-left: auto; background: var(--brand-primary); color: white; }.wiki-chat-answer { white-space: pre-line; line-height: 1.7; }.wiki-chat-loading p { display: flex; align-items: center; gap: 7px; }.wiki-chat-loading p svg { width: 16px; animation: spin 1s linear infinite; }.source-list a > span { display: grid; gap: 2px; }.source-list a > span strong { font-size: 13px; }.wiki-chat-suggestions { display: grid; gap: 7px; }.wiki-chat-suggestions button { padding: 10px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-primary); text-align: left; line-height: 1.45; cursor: pointer; }.wiki-chat-suggestions button:hover { border-color: var(--brand-primary); color: var(--brand-primary); }.wiki-chat-suggestions button:disabled { opacity: .55; cursor: default; }
+.wiki-chat-shell .chat-message--user { flex-direction: row-reverse; }.wiki-chat-shell .chat-message--user > svg { background: var(--brand-primary); color: white; }.wiki-chat-shell .chat-message--user > div { margin-left: auto; background: var(--brand-primary); color: white; }.wiki-chat-answer { white-space: pre-line; line-height: 1.7; }.wiki-chat-loading p { display: flex; align-items: center; gap: 7px; }.wiki-chat-loading p svg { width: 16px; animation: spin 1s linear infinite; }.source-list a > span { display: grid; gap: 2px; }.source-list a > span strong { font-size: 13px; }
+.wiki-chat-suggestions.section-card { padding: 12px 16px; }
+.wiki-chat-suggestions .section-card__header { margin-bottom: 8px; }
+.wiki-chat-suggestions .section-card__header h2 { margin: 0; font-size: var(--font-size-body-strong); }
+.wiki-chat-suggestions select { width: 100%; min-height: 36px; padding: 4px 8px; }
+.wiki-chat-suggestions select:disabled { opacity: .55; }
 .developer-list > :is(button, a) { padding: 15px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); text-align: left; cursor: pointer; }.developer-list > :is(button, a):hover { border-color: var(--brand-accent); }.developer-list > :is(button, a) > span:nth-child(2) { display: grid; gap: 5px; }.developer-list small, .developer-list em { color: var(--text-secondary); font-size: 12px; font-style: normal; }.code-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; color: var(--brand-primary); background: var(--brand-soft); }
 .developer-stats { margin-bottom: 14px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }.developer-stats span { padding: 8px 11px; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-secondary); color: var(--text-secondary); font-size: 11px; }.developer-stats strong { margin-left: 4px; color: var(--text-primary); font-size: 13px; }.developer-list__status { display: flex; align-items: flex-end; gap: 5px; flex-direction: column; }
 .candidate-card__head { display: flex; justify-content: space-between; align-items: center; }.candidate-grid .section-card > h2 { margin: 18px 0 8px; font-size: 19px; }
@@ -448,16 +453,12 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 
 @media (min-width: 901px) {
   .wiki-chat-layout { align-items: stretch; }
-  .wiki-chat-layout > .section-card {
-    display: flex;
-    flex-direction: column;
+  .wiki-chat-sidebar {
     contain: size;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
   }
-  .wiki-chat-layout > .section-card > .section-card__header { flex-shrink: 0; }
-  .wiki-chat-layout .wiki-chat-shell {
-    flex: 1;
-    height: auto;
-  }
+  .wiki-chat-rules { min-height: 0; overflow-y: auto; }
 }
 .grounding-rules { display: grid; gap: 14px; }
 .grounding-rules > p { margin: 0; color: var(--text-secondary); line-height: 1.65; }
@@ -675,7 +676,7 @@ select, input, textarea { border: 1px solid var(--border-color); border-radius: 
 .segment-control button,
 .segmented-control button,
 .wiki-pagination button,
-.wiki-chat-suggestions button,
+.wiki-chat-suggestions select,
 .theme-trigger,
 .my-page-trigger,
 .user-popover button,
