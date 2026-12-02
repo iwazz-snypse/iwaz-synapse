@@ -15,9 +15,9 @@ interface ChatMessage {
 const maxQuestionLength = 500;
 
 const suggestedQuestions = [
-  { label: '주4.5일제 운영정책 변경', question: '주4.5일제 운영정책 변경 내용을 알려줘' },
-  { label: '초과근로·대체휴가 신청', question: '초과근로와 대체휴가는 어떻게 신청해?' },
-  { label: '다우오피스 캘린더 일정 등록', question: '다우오피스 캘린더 일정 등록 기준을 알려줘' }
+  '주4.5일제 운영정책 변경 내용을 알려줘',
+  '초과근로와 대체휴가는 어떻게 신청해?',
+  '다우오피스 캘린더 일정 등록 기준을 알려줘'
 ];
 
 function toHistory(messages: ChatMessage[]): WikiChatHistoryMessage[] {
@@ -132,17 +132,9 @@ export function WikiChatPanel() {
         </form>
       </div>
     </SectionCard>
-    <aside className="wiki-sidebar wiki-chat-sidebar">
-      <SectionCard className="wiki-chat-suggestions" title="이런 내용을 물어보세요">
-        <div className="wiki-chat-suggestions__list">
-          {suggestedQuestions.map(({ label, question }) => (
-            <button type="button" key={question} disabled={loading} onClick={() => void submitQuestion(question)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </SectionCard>
-      <SectionCard className="wiki-chat-rules" title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 상세 페이지로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard>
+    <aside className="wiki-sidebar">
+      <SectionCard title="이런 내용을 물어보세요"><div className="wiki-chat-suggestions">{suggestedQuestions.map((suggestion) => <button type="button" key={suggestion} disabled={loading} onClick={() => void submitQuestion(suggestion)}>{suggestion}</button>)}</div></SectionCard>
+      <SectionCard title="답변 기준"><div className="grounding-rules"><p>게시된 위키 원문에 근거가 있을 때만 답변합니다.</p><span><strong>적용 버전 표시</strong><small>문서 버전과 시행일을 함께 확인합니다.</small></span><span><strong>원문 우선</strong><small>답변에서 연결된 상세 페이지로 바로 이동할 수 있습니다.</small></span><span><strong>근거 부족 안내</strong><small>확인되지 않은 내용은 임의로 안내하지 않습니다.</small></span></div></SectionCard>
     </aside>
   </>;
 }
