@@ -9,8 +9,8 @@
   --bg-elevated: #ffffff;
   --bg-muted: #edf2f8;
   --text-primary: #111827;
-  --text-secondary: #64748b;
-  --text-muted: #8795a8;
+  --text-secondary: #526176;
+  --text-muted: #718096;
   --border-color: #dbe3ed;
   --border-strong: #c5d0dd;
   --success: #15805f;
@@ -21,21 +21,33 @@
   --danger-soft: #ffedf0;
   --info: #2c6bd6;
   --info-soft: #eaf1ff;
-  --calendar-meeting: #5268d9;
-  --calendar-project: #168b72;
-  --calendar-deadline: #c54d5b;
-  --calendar-admin: #8b5fc5;
-  --calendar-infrastructure: #d17922;
-  --calendar-leave: #2392b8;
-  --calendar-automation: #6d73ce;
-  --calendar-etc: #738196;
   --shadow-sm: 0 2px 12px rgba(15, 23, 42, 0.06);
   --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.16);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --content-max: 1500px;
   --header-height: 68px;
+  --page-padding-x: 28px;
+  --page-padding-y: 38px;
+  --section-gap: 26px;
+  --card-gap: 16px;
+  --card-padding: 24px;
+  --content-max: 1500px;
+  --font-size-caption: 14px;
+  --font-size-small: 15px;
+  --font-size-body: 16px;
+  --font-size-body-strong: 17px;
+  --font-size-card-title: 20px;
+  --font-size-section-title: 22px;
+  --font-size-page-title: clamp(28px, 3vw, 32px);
+  --font-size-nav: 16px;
+  --font-size-button: 15px;
+  --font-size-badge: 14px;
+  --font-size-kpi: 28px;
+  --font-size-code: 14px;
+  --line-height-caption: 1.45;
+  --line-height-body: 1.6;
+  --line-height-title: 1.32;
   font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", Inter, system-ui, sans-serif;
 }
 
@@ -51,7 +63,7 @@
   --bg-muted: #1a2638;
   --text-primary: #f5f7fb;
   --text-secondary: #a9b6c8;
-  --text-muted: #7f8ca0;
+  --text-muted: #93a1b4;
   --border-color: #29364a;
   --border-strong: #3b4b63;
   --success: #55cea0;
@@ -62,14 +74,6 @@
   --danger-soft: #411d26;
   --info: #72a7ff;
   --info-soft: #172c51;
-  --calendar-meeting: #8b9aff;
-  --calendar-project: #55cea0;
-  --calendar-deadline: #ff8792;
-  --calendar-admin: #c79aff;
-  --calendar-infrastructure: #f1b64f;
-  --calendar-leave: #64c7e8;
-  --calendar-automation: #a9afff;
-  --calendar-etc: #a9b6c8;
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.2);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.36);
 }

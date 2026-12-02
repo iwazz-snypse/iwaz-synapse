@@ -1,14 +1,5 @@
-export type SummarySectionCode =
-  | 'SUMMARY'
-  | 'COMPLETED'
-  | 'IN_PROGRESS'
-  | 'ISSUE'
-  | 'SCHEDULE'
-  | 'AUTOMATION'
-  | 'NOTE';
-
+export type SummarySectionCode = 'SUMMARY' | 'COMPLETED' | 'IN_PROGRESS' | 'ISSUE' | 'AUTOMATION' | 'NOTE';
 export type ReviewStatus = 'DETECTED' | 'REVIEWING' | 'APPROVED' | 'REJECTED' | 'REQUESTED';
-export type ScheduleSource = 'DAILY_WORK_SUMMARY' | 'MEETING_MINUTES' | 'MANUAL_INPUT';
 
 export interface Employee {
   id: string;
@@ -64,21 +55,6 @@ export interface IssueEvent {
   status: 'OPEN' | 'CHECKING' | 'RESOLVED';
 }
 
-export interface ScheduleCandidate {
-  id: string;
-  employeeId: string;
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  departmentName: string;
-  attendees: string[];
-  description: string;
-  evidenceSummary: string;
-  source: ScheduleSource;
-  duplicateRisk: 'LOW' | 'MEDIUM' | 'HIGH';
-  reviewStatus: 'DETECTED' | 'REVIEWING' | 'APPROVED' | 'REJECTED';
-}
-
 export interface AutomationCandidate {
   id: string;
   employeeId?: string;
@@ -92,12 +68,4 @@ export interface AutomationCandidate {
   estimatedSavingMinutes?: number;
   recommendationReason: string;
   reviewStatus: ReviewStatus;
-}
-
-export interface ServerLog {
-  id: string;
-  serverId: number;
-  level: 'INFO' | 'WARN' | 'ERROR' | 'CRITICAL';
-  occurredAt: string;
-  summary: string;
 }

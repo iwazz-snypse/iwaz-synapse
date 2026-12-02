@@ -1,51 +1,41 @@
-# IWaz Synapse Frontend Prototype
+# IWaz Synapse
 
-“업무 흐름을 스스로 학습하고 연결하는 지능형 자동화 플랫폼”을 표현한 아이와즈 사내 업무지원 웹 플랫폼의 1차 프론트엔드 와이어프레임입니다.
+사내 업무지원 포털입니다. Next.js에서 화면과 위키 API를 실행하고 Neon PostgreSQL에 위키 데이터를 저장합니다.
 
 ## 실행
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-기본 주소는 `http://localhost:5173` 입니다.
-
-현재 vercel을 통해 `https://iwaz-synapse.vercel.app` 외부 호스팅 중입니다.
+기본 주소는 `http://localhost:3000`입니다.
 
 ## 검증
 
 ```bash
-npm test
 npm run build
+npm test
 ```
 
-## 구현 범위
+## 화면 구성
 
-- 6개 메인 메뉴와 알림/마이페이지
-- 라이트·다크 테마 및 localStorage 저장
-- 메신저형 일일 업무 요약과 활동 구간 타임라인
-- 업무 이슈, 일정 후보, 자동화 후보의 연결된 상세 흐름
-- 일정 후보 수정·승인·거절과 승인 후 Mock 캘린더 등록
-- 월요일 시작 6주형 월간 캘린더와 이전 달·오늘·다음 달 이동
-- 일정 등록·상세·수정·취소·완전 삭제 및 localStorage Mock 영속화
-- 부서·유형·공개 범위·상태·출처 필터와 현재 월 일정 검색
-- 다일·종일 일정, 하루 3건 초과 더보기, AI 추출 출처와 중복 일정 경고
-- `CalendarRepository` 기반 저장 계층과 향후 REST API 교체 지점
-- 구조화 서버 로그와 관리자 확인용 Mock 제어 요청
-- 사용자 검토를 거치는 개발 오류 공유 후보
-- 위키 통합 검색과 근거 문서 기반 사내 LLM Mock
-- 알림 유형 필터와 개인 업무 인사이트 대시보드
-- 정상, 로딩, 빈 상태, 오류, 권한 없음 예시
-- 데스크톱·태블릿·모바일 반응형
+- 대시보드
+- 인프라: 서버 개요, GPU/자원 현황, 서버별 프로젝트, 프로그램 실행 현황
+- 사내 위키: 공지·정책·매뉴얼, 사내 LLM 챗봇
+- 개발자 지원: 코드 오류, 해결 사례, 자주 발생하는 오류, 내가 작성한 글
+- 워크스페이스: 자동화 후보·요청·이력, 업무 인사이트, 활동·이슈 분석
+- 마이페이지
 
-실제 API, DB, 인증, AI, 서버 모니터링, UiPath, 파일 업로드는 연결하지 않았습니다.
-직원 화면 원본, 캡처 이미지, OCR 원문을 나타내는 UI나 Mock 필드는 포함하지 않습니다.
+배포와 환경변수 설정은 `DEPLOYMENT.md`를 참고합니다. 서버 자산 데이터는 승인된 CSV의 필요한 필드만 정제해 `src/data/infrastructure.ts`에 보관하며, 원본 파일은 저장소와 정적 배포 결과물에 포함하지 않습니다.
 
-일정 기능은 기본적으로 `VITE_USE_MOCK_API=true`로 동작합니다. 2차 구현에서는
-`src/features/calendar/repositories/createCalendarRepository.ts`에서
-`ApiCalendarRepository`를 선택하도록 교체하면 화면 코드를 유지할 수 있습니다.
+## 프론트엔드 데이터 계층
 
-## 로고
+- `src/providers/AppDataProvider.tsx`: 서버 자원, 업무 활동, 이슈, 자동화 상태의 공통 공급 지점
+- `src/services/infrastructureSimulator.ts`: 5초 주기의 결정적 자원 값과 공통 상태 판정
+- `src/services/workActivityDataProvider.ts`: 날짜·프로젝트·프로그램·업무 유형 필터와 통계 계산
+- `src/services/storageRepository.ts`: 스키마 버전이 있는 브라우저 저장소 접근
+- `src/data/workActivity`: 구조화된 업무 활동과 이슈
+- `src/data/automation`: 자동화 후보, 요청, 처리 이력과 실행 결과
 
-사용자가 제공한 `iwaz synapse` PNG 원본을 `public/iwaz-synapse-logo.png`로 보관하고 비율을 유지해 헤더에 표시합니다.
+실제 API를 연결할 때 페이지 컴포넌트 대신 Provider와 서비스 구현을 교체합니다.
